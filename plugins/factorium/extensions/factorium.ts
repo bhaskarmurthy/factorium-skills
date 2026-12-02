@@ -47,6 +47,15 @@ function resolveFdir(ctx: ExtensionContext): string | null {
   return existsSync(join(candidate, "config.yaml")) ? candidate : null;
 }
 
+function requireWorkspace(ctx: ExtensionContext): boolean {
+  if (resolveFdir(ctx)) return true;
+  ctx.ui.notify(
+    "Factorium is not initialized in this repo (.factorium/config.yaml not found). Run /factorium-init or ask Pi to initialize Factorium.",
+    "warning",
+  );
+  return false;
+}
+
 async function runFactorium(
   pi: ExtensionAPI,
   ctx: ExtensionContext,
@@ -91,9 +100,28 @@ export default function factoriumExtension(pi: ExtensionAPI): void {
     await refreshStatus(pi, ctx);
   });
 
+  pi.registerCommand("factorium-init", {
+    description: "Initialize a .factorium/ Software Factory workspace in the current repo",
+    handler: async (args, ctx) => {
+      const cwd = ctx.cwd || process.cwd();
+      const targetDir = join(cwd, ".factorium");
+      const initArgs = ["init", "--dir", targetDir];
+      if (args.trim()) {
+        initArgs.push("--name", args.trim());
+      }
+      const res = await runFactorium(pi, ctx, initArgs);
+      ctx.ui.notify(
+        (res.stdout || res.stderr || "Initialized .factorium/").trim(),
+        res.code === 0 ? "info" : "error",
+      );
+      await refreshStatus(pi, ctx);
+    },
+  });
+
   pi.registerCommand("factorium-status", {
     description: "Show .factorium/ Software Factory workspace status",
     handler: async (_args, ctx) => {
+      if (!requireWorkspace(ctx)) return;
       const res = await runFactorium(pi, ctx, ["status"]);
       ctx.ui.notify(
         (res.stdout || res.stderr || "No output").trim(),
@@ -106,6 +134,7 @@ export default function factoriumExtension(pi: ExtensionAPI): void {
   pi.registerCommand("factorium-validate", {
     description: "Validate .factorium/ knowledge graph and code_links",
     handler: async (args, ctx) => {
+      if (!requireWorkspace(ctx)) return;
       const extra = args.trim() ? args.trim().split(/\s+/) : ["--check-code-links"];
       const res = await runFactorium(pi, ctx, ["validate", ...extra]);
       ctx.ui.notify(
@@ -130,6 +159,7 @@ export default function factoriumExtension(pi: ExtensionAPI): void {
   pi.registerCommand("factorium-dashboard", {
     description: "Generate self-contained offline .factorium/dashboard.html",
     handler: async (_args, ctx) => {
+      if (!requireWorkspace(ctx)) return;
       const res = await runFactorium(pi, ctx, ["dashboard"]);
       ctx.ui.notify(
         (res.stdout || res.stderr || "Dashboard generated").trim(),
@@ -141,6 +171,7 @@ export default function factoriumExtension(pi: ExtensionAPI): void {
   pi.registerCommand("factorium-diff", {
     description: "Map changed files to impacted Blueprints and Requirements",
     handler: async (args, ctx) => {
+      if (!requireWorkspace(ctx)) return;
       const extra = args.trim() ? args.trim().split(/\s+/) : [];
       const res = await runFactorium(pi, ctx, ["diff-links", ...extra]);
       ctx.ui.notify(

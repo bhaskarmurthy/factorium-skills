@@ -710,10 +710,27 @@ class TestEvalSuite(unittest.TestCase):
             self.assertTrue(ext_path.is_file(), f"Missing pi extension: {rel}")
             ext_text = ext_path.read_text(encoding="utf-8")
             self.assertIn("export default function", ext_text)
-            for cmd in ("factorium-status", "factorium-validate", "factorium-doctor", "factorium-dashboard", "factorium-diff"):
+            for cmd in ("factorium-init", "factorium-status", "factorium-validate", "factorium-doctor", "factorium-dashboard", "factorium-diff"):
                 self.assertIn(f'"{cmd}"', ext_text)
+            self.assertIn("requireWorkspace", ext_text)
             for imp in re.findall(r'from\s+["\']([^"\']+)["\']', ext_text):
                 self.assertTrue(imp.startswith("node:"), f"Unexpected non-stdlib import in Pi extension: {imp}")
+
+    def test_uninitialized_workspace_returns_clean_error_no_traceback(self) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="factorium_uninit_"))
+        try:
+            missing_dir = tmp / ".factorium"
+            res = run_cli("status", "--dir", str(missing_dir))
+            self.assertNotEqual(res.returncode, 0)
+            self.assertNotIn("Traceback", res.stdout + res.stderr)
+            self.assertIn("Error: Missing config.yaml", res.stderr)
+
+            jres = run_cli("status", "--json", "--dir", str(missing_dir))
+            self.assertNotEqual(jres.returncode, 0)
+            self.assertNotIn("Traceback", jres.stdout + jres.stderr)
+            self.assertIn("Missing config.yaml", json.loads(jres.stdout)["error"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":

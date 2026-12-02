@@ -119,7 +119,7 @@ pi install /path/to/factorium-skills
 pi -e /path/to/factorium-skills
 ```
 
-The Pi extension automatically displays a `.factorium/` status badge on session start and adds native slash commands: `/factorium-status`, `/factorium-validate`, `/factorium-doctor`, `/factorium-dashboard`, and `/factorium-diff`.
+The Pi extension automatically displays a `.factorium/` status badge on session start and adds native slash commands: `/factorium-init`, `/factorium-status`, `/factorium-validate`, `/factorium-doctor`, `/factorium-dashboard`, and `/factorium-diff`.
 
 ---
 
