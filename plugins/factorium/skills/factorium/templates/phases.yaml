@@ -1,0 +1,7 @@
+phases:
+  - number: 1
+    title: Foundation & Core Infrastructure
+    status: current
+    start_date: "{{TODAY}}"
+    end_date: ""
+    goal: Establish core architecture, data models, and foundational capabilities.

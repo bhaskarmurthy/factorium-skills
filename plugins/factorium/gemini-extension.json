@@ -1,0 +1,7 @@
+{
+  "name": "factorium",
+  "version": "1.0.0",
+  "description": "Local-first, zero-dependency Software Factory skill pack for Requirements, C4 Blueprints, Work Orders, Execution Harness, Feedback/Themes, Knowledge Base, Reverse Engineering, and Drift Audits.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {}
+}

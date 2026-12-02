@@ -1,0 +1,29 @@
+{
+  "name": "factorium",
+  "displayName": "Factorium",
+  "version": "1.0.0",
+  "description": "Local-first, zero-dependency Software Factory skill pack for Requirements, C4 Blueprints, Work Orders, Execution Harness, Feedback/Themes, Knowledge Base, Reverse Engineering, and Drift Audits.",
+  "author": {
+    "name": "Factorium Contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "factorium",
+    "software-factory",
+    "requirements",
+    "blueprints",
+    "work-orders",
+    "local-first"
+  ],
+  "category": "developer-tools",
+  "tags": [
+    "factorium",
+    "software-factory",
+    "requirements",
+    "blueprints",
+    "work-orders",
+    "local-first"
+  ],
+  "skills": ["./skills"],
+  "agents": ["./agents"]
+}

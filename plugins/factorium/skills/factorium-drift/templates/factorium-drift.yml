@@ -1,0 +1,176 @@
+name: Factorium Drift & Graph Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  validate-and-map:
+    name: Validate Graph & Map Impacted Blueprints
+    if: >
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+       contains(github.event.comment.body, '/driftbot'))
+    runs-on: ubuntu-latest
+    outputs:
+      impacted_json: ${{ steps.diffmap.outputs.impacted_json }}
+      pr_number: ${{ steps.pr.outputs.number }}
+      base_ref: ${{ steps.pr.outputs.base_ref }}
+      head_sha: ${{ steps.pr.outputs.head_sha }}
+    steps:
+      - name: Resolve PR Metadata
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "number=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+            echo "base_ref=${{ github.event.pull_request.base.ref }}" >> "$GITHUB_OUTPUT"
+            echo "head_sha=${{ github.event.pull_request.head.sha }}" >> "$GITHUB_OUTPUT"
+          else
+            PR_NUM="${{ github.event.issue.number }}"
+            PR_JSON=$(gh pr view "$PR_NUM" --repo "${{ github.repository }}" --json headRefOid,baseRefName)
+            HEAD_SHA=$(python3 -c 'import json, sys; print(json.loads(sys.argv[1])["headRefOid"])' "$PR_JSON")
+            BASE_REF=$(python3 -c 'import json, sys; print(json.loads(sys.argv[1])["baseRefName"])' "$PR_JSON")
+            echo "number=$PR_NUM" >> "$GITHUB_OUTPUT"
+            echo "base_ref=$BASE_REF" >> "$GITHUB_OUTPUT"
+            echo "head_sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ steps.pr.outputs.head_sha }}
+
+      - name: Checkout Factorium Skills Repo (Optional Global Fallback)
+        if: ${{ vars.FACTORIUM_SKILLS_REPO != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.FACTORIUM_SKILLS_REPO }}
+          path: .factorium-tools
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Locate factorium.py
+        id: cli
+        run: |
+          for cand in \
+            "plugins/factorium/skills/factorium/scripts/factorium.py" \
+            ".agents/skills/factorium/scripts/factorium.py" \
+            ".claude/skills/factorium/scripts/factorium.py" \
+            ".factorium-tools/plugins/factorium/skills/factorium/scripts/factorium.py"; do
+            if [ -f "$cand" ]; then
+              echo "path=$cand" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "Error: factorium.py not found in repo or FACTORIUM_SKILLS_REPO." >&2
+          exit 1
+
+      - name: Validate .factorium Knowledge Graph
+        run: python3 "${{ steps.cli.outputs.path }}" validate --check-code-links
+
+      - name: Map Changed Files to Blueprints & Requirements
+        id: diffmap
+        run: |
+          BASE_REF="${{ steps.pr.outputs.base_ref }}"
+          git fetch origin "$BASE_REF" --depth=1 || true
+          MAP_JSON=$(python3 "${{ steps.cli.outputs.path }}" diff-links --base "origin/${BASE_REF}" --json)
+          echo "impacted_json<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$MAP_JSON" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+      - name: Comment PR Summary
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMPACTED_JSON: ${{ steps.diffmap.outputs.impacted_json }}
+          PR_NUM: ${{ steps.pr.outputs.number }}
+        run: |
+          python3 - <<'PY' > /tmp/drift-summary.md
+          import json, os
+          data = json.loads(os.environ["IMPACTED_JSON"])
+          lines = [
+              "### Factorium Graph & Drift Summary",
+              "",
+              "- **Graph Validation:** `PASSED` (`--check-code-links`)",
+              f"- **Impacted Blueprints:** {', '.join(b['id'] for b in data.get('impacted_blueprints', [])) or 'None'}",
+              f"- **Impacted Requirements:** {', '.join(data.get('impacted_requirements', [])) or 'None'}",
+              f"- **Uncovered Code Files:** {', '.join(data.get('uncovered_files', [])) or 'None'}",
+              "",
+              "_Comment `/driftbot` to re-run. Set any of `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, or `FACTORIUM_LLM_API_KEY` to enable AI drift analysis._",
+          ]
+          print("\n".join(lines))
+          PY
+          gh pr comment "$PR_NUM" --body-file /tmp/drift-summary.md
+
+  ai-drift-review:
+    name: AI Drift Review (Opt-In, Any Provider)
+    needs: validate-and-map
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.validate-and-map.outputs.head_sha }}
+
+      - name: Checkout Factorium Skills Repo (Optional Global Fallback)
+        if: ${{ vars.FACTORIUM_SKILLS_REPO != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.FACTORIUM_SKILLS_REPO }}
+          path: .factorium-tools
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Provider-Agnostic AI Drift Review
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FACTORIUM_LLM_API_KEY: ${{ secrets.FACTORIUM_LLM_API_KEY }}
+          FACTORIUM_AI_HARNESS: ${{ vars.FACTORIUM_AI_HARNESS || 'auto' }}
+          FACTORIUM_LLM_BASE_URL: ${{ vars.FACTORIUM_LLM_BASE_URL }}
+          FACTORIUM_LLM_MODEL: ${{ vars.FACTORIUM_LLM_MODEL }}
+        run: |
+          if [ -z "$OPENAI_API_KEY" ] && [ -z "$ANTHROPIC_API_KEY" ] && [ -z "$GEMINI_API_KEY" ] && [ -z "$FACTORIUM_LLM_API_KEY" ]; then
+            echo "No AI provider key set; skipping AI drift review."
+            exit 0
+          fi
+          DRIFT_CLI=""
+          for cand in \
+            "plugins/factorium/skills/factorium-drift/scripts/run-ci-drift.py" \
+            ".agents/skills/factorium-drift/scripts/run-ci-drift.py" \
+            ".claude/skills/factorium-drift/scripts/run-ci-drift.py" \
+            ".factorium-tools/plugins/factorium/skills/factorium-drift/scripts/run-ci-drift.py"; do
+            if [ -f "$cand" ]; then
+              DRIFT_CLI="$cand"
+              break
+            fi
+          done
+          if [ -z "$DRIFT_CLI" ]; then
+            echo "run-ci-drift.py not found in repo or FACTORIUM_SKILLS_REPO; skipping."
+            exit 0
+          fi
+          BASE_REF="${{ needs.validate-and-map.outputs.base_ref }}"
+          git fetch origin "$BASE_REF" --depth=1 || true
+          python3 "$DRIFT_CLI" --base "origin/${BASE_REF}" --out /tmp/ai-drift.md
+          if [ -s /tmp/ai-drift.md ]; then
+            gh pr comment "${{ needs.validate-and-map.outputs.pr_number }}" --body-file /tmp/ai-drift.md
+          fi

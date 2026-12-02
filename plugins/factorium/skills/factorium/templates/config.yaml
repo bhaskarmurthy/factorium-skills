@@ -1,0 +1,52 @@
+project:
+  name: "{{PROJECT_NAME}}"
+  slug: "{{PROJECT_SLUG}}"
+  description: "{{PROJECT_DESCRIPTION}}"
+  created_at: "{{CREATED_AT}}"
+version: "1.0"
+counters:
+  work_order: 0
+  feedback: 0
+  theme: 0
+  test_case: 0
+statuses:
+  backlog:
+    - backlog
+  unstarted:
+    - blocked
+    - ready
+  started:
+    - in_progress
+    - in_review
+  completed:
+    - completed
+  canceled:
+    - canceled
+default_status: backlog
+labels:
+  - title: backend
+    color: blue
+    archived: false
+  - title: frontend
+    color: purple
+    archived: false
+  - title: bug
+    color: red
+    archived: false
+  - title: enhancement
+    color: green
+    archived: false
+  - title: security
+    color: orange
+    archived: false
+blueprint_categories:
+  - containers
+  - components
+  - features
+interview_status: not_started
+# Optional for Unified Control-Plane Multi-Repo workspaces:
+# repositories:
+#   - id: web-app
+#     path: ../web-app
+#     url: https://github.com/org/web-app
+#     default_branch: main
