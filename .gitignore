@@ -1,0 +1,26 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# Secrets & local environment
+.env
+.env.*
+
+# OS & editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local agent, eval, and drift outputs
+evals/reports/
+.claude/settings.local.json
+drift-report.md
+diff-links.json

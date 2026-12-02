@@ -1,0 +1,37 @@
+{
+  "name": "factorium",
+  "owner": {
+    "name": "factorium"
+  },
+  "metadata": {
+    "version": "1.0.0",
+    "description": "Local-first, zero-dependency Software Factory skill pack: Requirements, C4 Blueprints, Work Orders, Execution Harness, Feedback/Themes, Knowledge Base, Reverse Engineering, and Drift Audits in .factorium/."
+  },
+  "plugins": [
+    {
+      "name": "factorium",
+      "source": "./plugins/factorium",
+      "description": "Portable, git-native Software Factory skills and CLI for any coding agent harness — zero hosting or MCP required.",
+      "skills": [
+        "./skills/factorium",
+        "./skills/factorium-requirements",
+        "./skills/factorium-blueprints",
+        "./skills/factorium-work-orders",
+        "./skills/factorium-execute",
+        "./skills/factorium-tests",
+        "./skills/factorium-feedback",
+        "./skills/factorium-knowledge-base",
+        "./skills/factorium-reverse-engineer",
+        "./skills/factorium-drift"
+      ],
+      "tags": [
+        "software-factory",
+        "requirements",
+        "blueprints",
+        "work-orders",
+        "agentic-engineering",
+        "local-first"
+      ]
+    }
+  ]
+}
