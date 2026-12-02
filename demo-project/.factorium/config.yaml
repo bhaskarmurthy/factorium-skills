@@ -1,0 +1,45 @@
+project:
+  name: LedgerPulse
+  slug: ledgerpulse
+  description: B2B invoicing, recurring billing, and idempotent payment webhook platform.
+  created_at: "2026-11-10T10:00:00Z"
+version: "1.0"
+counters:
+  work_order: 4
+  feedback: 3
+  theme: 2
+statuses:
+  backlog:
+    - backlog
+  unstarted:
+    - blocked
+    - ready
+  started:
+    - in_progress
+    - in_review
+  completed:
+    - completed
+  canceled:
+    - canceled
+default_status: backlog
+labels:
+  - title: backend
+    color: blue
+    archived: false
+  - title: frontend
+    color: purple
+    archived: false
+  - title: bug
+    color: red
+    archived: false
+  - title: enhancement
+    color: green
+    archived: false
+  - title: security
+    color: orange
+    archived: false
+blueprint_categories:
+  - containers
+  - components
+  - features
+interview_status: completed

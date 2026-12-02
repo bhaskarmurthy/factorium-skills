@@ -1,0 +1,13 @@
+phases:
+  - number: 1
+    title: Core Invoicing & Webhooks
+    status: current
+    start_date: "2026-11-10"
+    end_date: "2026-12-05"
+    goal: Deliver invoice CRUD, idempotent Stripe webhook processing, and PDF/email delivery.
+  - number: 2
+    title: Recurring Billing Automation
+    status: planned
+    start_date: "2026-12-06"
+    end_date: "2026-12-20"
+    goal: Automate scheduled recurring invoice generation and dunning retries.

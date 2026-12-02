@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LedgerPulse — Factorium Dashboard</title>
+<style>
+  :root {
+    --bg: #0f172a; --surface: #1e293b; --surface-2: #273549; --text: #f1f5f9;
+    --muted: #94a3b8; --border: #334155; --accent: #38bdf8; --ok: #34d399;
+    --warn: #fbbf24; --err: #f87171;
+  }
+  body.light {
+    --bg: #f8fafc; --surface: #ffffff; --surface-2: #f1f5f9; --text: #0f172a;
+    --muted: #475569; --border: #cbd5e1; --accent: #0284c7; --ok: #059669;
+    --warn: #d97706; --err: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  h1 { margin: 0; font-size: 20px; }
+  .meta { font-size: 12px; color: var(--muted); }
+  .controls { display: flex; gap: 8px; align-items: center; }
+  input[type=search], select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+  button { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  button.active { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  .kpi .sub { font-size: 12px; color: var(--muted); }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .col { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .col h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
+  .card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); margin-right: 4px; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { background: var(--surface-2); font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  .phase-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .progress { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .progress > div { height: 100%; background: var(--accent); }
+  svg.graph { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>LedgerPulse <span class="meta">— Factorium Local Dashboard</span></h1>
+    <div class="meta">Generated: 2026-12-02T05:45:56Z &bull; Local-first, zero-hosting workspace</div>
+  </div>
+  <div class="controls">
+    <input id="searchBox" type="search" placeholder="Filter by ID or title..." />
+    <button id="themeBtn" type="button">Light / Dark</button>
+  </div>
+</header>
+<main>
+  <section class="kpis">
+    <div class="kpi"><div class="label">Requirements</div><div class="val">3</div><div class="sub">4 REQ-* across 6 overview docs</div></div>
+    <div class="kpi"><div class="label">Blueprints</div><div class="val">7</div><div class="sub">2 cont / 2 comp / 3 feat</div></div>
+    <div class="kpi"><div class="label">Work Orders</div><div class="val">1 / 4</div><div class="sub">Completed across 2 phase(s)</div></div>
+    <div class="kpi"><div class="label">Test Coverage</div><div class="val">100%</div><div class="sub">8 / 8 AC-* &bull; 3 test(s)</div></div>
+    <div class="kpi"><div class="label">Feedback &amp; Themes</div><div class="val">2</div><div class="sub">3 inbox report(s)</div></div>
+    <div class="kpi"><div class="label">Graph Health</div><div class="val ok">Healthy</div><div class="sub">0 warning(s)</div></div>
+  </section>
+
+  <nav class="tabs" id="tabNav">
+    <button class="active" data-tab="board">Work Orders Board</button>
+    <button data-tab="roadmap">Phase Roadmap</button>
+    <button data-tab="graph">Knowledge Graph</button>
+    <button data-tab="tests">Tests &amp; Coverage</button>
+    <button data-tab="feedback">Feedback &amp; Themes</button>
+    <button data-tab="kb">Knowledge Base &amp; Reviews</button>
+  </nav>
+
+  <section id="panel-board" class="panel active"></section>
+  <section id="panel-roadmap" class="panel"></section>
+  <section id="panel-graph" class="panel"></section>
+  <section id="panel-tests" class="panel"></section>
+  <section id="panel-feedback" class="panel"></section>
+  <section id="panel-kb" class="panel"></section>
+</main>
+
+<script>
+const DATA = {"project": "LedgerPulse", "generated_at": "2026-12-02T05:45:56Z", "statuses": ["backlog", "blocked", "ready", "in_progress", "in_review", "completed", "canceled"], "phases": [{"number": 1, "title": "Core Invoicing & Webhooks", "status": "current", "start_date": "2026-11-10", "end_date": "2026-12-05", "goal": "Deliver invoice CRUD, idempotent Stripe webhook processing, and PDF/email delivery."}, {"number": 2, "title": "Recurring Billing Automation", "status": "planned", "start_date": "2026-12-06", "end_date": "2026-12-20", "goal": "Automate scheduled recurring invoice generation and dunning retries."}], "missions": [], "work_orders": [{"id": "WO-001", "title": "Implement Invoice CRUD and Finalization API", "status": "completed", "priority": "high", "type": "build", "phase": 1, "assignee": "alex", "labels": ["backend"], "requirements": ["FRD-INV"], "blueprints": ["BP-FEAT-INV", "BP-CONT-API"], "blocked_by": []}, {"id": "WO-002", "title": "Implement Idempotent Stripe Webhook Processor", "status": "in_review", "priority": "urgent", "type": "build", "phase": 1, "assignee": "alex", "labels": ["backend", "security"], "requirements": ["FRD-WHK"], "blueprints": ["BP-FEAT-WHK", "BP-COMP-NOTIF"], "blocked_by": ["WO-001"]}, {"id": "WO-003", "title": "Build Invoice PDF Renderer and Email Dispatch", "status": "in_progress", "priority": "high", "type": "build", "phase": 1, "assignee": "maya", "labels": ["backend", "frontend"], "requirements": ["FRD-INV"], "blueprints": ["BP-FEAT-INV", "BP-COMP-NOTIF"], "blocked_by": ["WO-001"]}, {"id": "WO-004", "title": "Implement Recurring Invoice Schedule Worker", "status": "blocked", "priority": "medium", "type": "build", "phase": 2, "assignee": "Unassigned", "labels": ["backend"], "requirements": ["FRD-INV-REC"], "blueprints": ["BP-FEAT-INV-REC", "BP-FEAT-INV"], "blocked_by": ["WO-003"]}], "frds": [{"id": "FRD-INV", "title": "Invoicing", "prefix": "INV", "status": "active", "blueprint": "BP-FEAT-INV", "req_count": 2}, {"id": "FRD-INV-REC", "title": "Recurring Invoices", "prefix": "INV-REC", "status": "active", "blueprint": "BP-FEAT-INV-REC", "req_count": 1}, {"id": "FRD-WHK", "title": "Payment Webhooks", "prefix": "WHK", "status": "active", "blueprint": "BP-FEAT-WHK", "req_count": 1}], "blueprints": [{"id": "BP-CONT-API", "title": "API Server", "category": "container", "feature_req": "", "code_links": 1, "components": []}, {"id": "BP-CONT-WEB", "title": "Web App", "category": "container", "feature_req": "", "code_links": 0, "components": []}, {"id": "BP-COMP-AUTH", "title": "Auth and Sessions", "category": "component", "feature_req": "", "code_links": 0, "components": ["AuthenticationService", "SessionTokenStore"]}, {"id": "BP-COMP-NOTIF", "title": "Notification Delivery", "category": "component", "feature_req": "", "code_links": 0, "components": ["NotificationRouter", "EmailDeliveryService"]}, {"id": "BP-FEAT-INV-REC", "title": "Recurring Invoices", "category": "feature", "feature_req": "FRD-INV-REC", "code_links": 0, "components": ["RecurringScheduleWorker"]}, {"id": "BP-FEAT-INV", "title": "Invoicing", "category": "feature", "feature_req": "FRD-INV", "code_links": 1, "components": ["InvoiceApiController", "InvoiceService", "InvoicePdfRenderer", "Invoice"]}, {"id": "BP-FEAT-WHK", "title": "Payment Webhooks", "category": "feature", "feature_req": "FRD-WHK", "code_links": 1, "components": ["StripeWebhookController", "WebhookProcessorService"]}], "tests": [{"id": "TC-001", "title": "Stripe Webhook Signature & Idempotency", "type": "integration", "status": "passing", "acceptance_criteria": ["AC-WHK-001.1", "AC-WHK-001.2", "AC-WHK-001.3"], "blueprints": ["BP-FEAT-WHK"], "test_links": 1, "last_run": "2026-12-01"}, {"id": "TC-002", "title": "Invoice Lifecycle, PDF Rendering & Email Dispatch", "type": "integration", "status": "passing", "acceptance_criteria": ["AC-INV-001.1", "AC-INV-001.2", "AC-INV-002.1", "AC-INV-002.2"], "blueprints": ["BP-FEAT-INV", "BP-COMP-NOTIF"], "test_links": 1, "last_run": "2026-12-01"}, {"id": "TC-003", "title": "Recurring Invoice Scheduler Execution", "type": "integration", "status": "ready", "acceptance_criteria": ["AC-INV-REC-001.1"], "blueprints": ["BP-FEAT-INV-REC"], "test_links": 1, "last_run": ""}], "ac_coverage": {"all_acs": ["AC-INV-001.1", "AC-INV-001.2", "AC-INV-002.1", "AC-INV-002.2", "AC-INV-REC-001.1", "AC-WHK-001.1", "AC-WHK-001.2", "AC-WHK-001.3"], "active_acs": ["AC-INV-001.1", "AC-INV-001.2", "AC-INV-002.1", "AC-INV-002.2", "AC-INV-REC-001.1", "AC-WHK-001.1", "AC-WHK-001.2", "AC-WHK-001.3"], "covered_acs": ["AC-INV-001.1", "AC-INV-001.2", "AC-INV-002.1", "AC-INV-002.2", "AC-INV-REC-001.1", "AC-WHK-001.1", "AC-WHK-001.2", "AC-WHK-001.3"], "uncovered_active_acs": [], "coverage_pct": 100}, "feedback": [{"id": "FB-001", "title": "Customers receiving duplicate payment receipt emails", "status": "processed", "email": "finance@acme-corp.example", "themes": ["THM-001"]}, {"id": "FB-002", "title": "EUR invoice PDF shows raw cents instead of formatted euros", "status": "processed", "email": "billing@nordic-studio.example", "themes": ["THM-002"]}, {"id": "FB-003", "title": "Export monthly invoices to CSV for accountant", "status": "to_process", "email": "maya@ledgerpulse-beta.example", "themes": []}], "themes": [{"id": "THM-001", "title": "Duplicate payment receipts on webhook retries", "status": "planned", "type": "bug", "priority": "urgent", "feature_req": "FRD-WHK", "quotes": 1, "work_orders": ["WO-002"]}, {"id": "THM-002", "title": "Multi-currency formatting in invoice PDFs", "status": "planned", "type": "bug", "priority": "high", "feature_req": "FRD-INV", "quotes": 1, "work_orders": ["WO-003"]}], "kb": [{"id": "KB-MTG-001", "title": "LedgerPulse Architecture Kickoff", "category": "meeting-transcripts", "date": "2026-11-10", "file": "knowledge-base/meeting-transcripts/2026-11-10-kickoff.md"}, {"id": "KB-RES-001", "title": "B2B Invoicing Landscape", "category": "product-research", "date": "2026-11-11", "file": "knowledge-base/product-research/invoicing-landscape.md"}, {"id": "KB-REL-001", "title": "Release Notes \u2014 v0.1.0", "category": "release-notes", "date": "2026-11-16", "file": "knowledge-base/release-notes/v0.1.0.md"}, {"id": "KB-STD-001", "title": "Architecture Standards", "category": "standards", "date": "2026-11-10", "file": "knowledge-base/standards/architecture-standards.md"}, {"id": "KB-TOP-001", "title": "Idempotent Webhook Processing", "category": "topics", "date": "2026-11-14", "file": "knowledge-base/topics/idempotent-webhooks.md"}], "reviews": [{"file": "drift-2026-11-28.md", "title": "Drift & Standards Review \u2014 2026-11-28", "date": "2026-11-28", "status": "open"}], "validation": {"errors": [], "warnings": []}};
+let query = "";
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+function matches(text) {
+  return !query || String(text ?? "").toLowerCase().includes(query);
+}
+
+function renderBoard() {
+  const el = document.getElementById("panel-board");
+  const cols = DATA.statuses.map(st => {
+    const items = DATA.work_orders.filter(w => w.status === st && (matches(w.id) || matches(w.title)));
+    const cards = items.map(w => `
+      <div class="card">
+        <div><strong>${esc(w.id)}</strong> &bull; <span class="badge">${esc(w.priority)}</span><span class="badge">${esc(w.type)}</span></div>
+        <div style="margin:4px 0">${esc(w.title)}</div>
+        <div class="meta">Phase ${esc(w.phase ?? "-")} &bull; ${esc(w.assignee)}</div>
+        ${w.blocked_by.length ? `<div class="meta err">Blocked by: ${esc(w.blocked_by.join(", "))}</div>` : ""}
+      </div>`).join("") || `<div class="meta">No items</div>`;
+    return `<div class="col"><h3><span>${esc(st)}</span><span>${items.length}</span></h3>${cards}</div>`;
+  }).join("");
+  el.innerHTML = `<div class="board">${cols}</div>`;
+}
+
+function renderRoadmap() {
+  const el = document.getElementById("panel-roadmap");
+  let out = "";
+  if (DATA.missions && DATA.missions.length) {
+    out += "<h3>Mission Control</h3>";
+    out += DATA.missions.filter(m => matches(m.id) || matches(m.title)).map(m => `
+      <div class="phase-bar">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>${esc(m.id)}: ${esc(m.title)}</strong>
+          <span class="badge">${esc(m.status)}</span>
+        </div>
+        <div class="meta">${m.completed_children}/${m.total_children} child WOs completed (${m.progress_pct}%) &bull; Blocked: ${m.blocked_children} ${m.repos.length ? "&bull; Repos: " + esc(m.repos.join(", ")) : ""}</div>
+        <div class="progress"><div style="width:${m.progress_pct}%"></div></div>
+        ${m.critical_blockers.length ? `<div class="meta err" style="margin-top:6px">Critical blockers: ${esc(m.critical_blockers.join(", "))}</div>` : ""}
+      </div>`).join("");
+    out += "<h3 style='margin-top:20px'>Phases</h3>";
+  }
+  if (!DATA.phases.length) {
+    el.innerHTML = out + "<p class='meta'>No phases defined in phases.yaml.</p>";
+    return;
+  }
+  out += DATA.phases.map(p => {
+    const wos = DATA.work_orders.filter(w => String(w.phase) === String(p.number) && (matches(w.id) || matches(w.title)));
+    const done = wos.filter(w => w.status === "completed").length;
+    const pct = wos.length ? Math.round((done / wos.length) * 100) : 0;
+    return `<div class="phase-bar">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Phase ${esc(p.number)}: ${esc(p.title)}</strong>
+        <span class="badge">${esc(p.status)}</span>
+      </div>
+      <div class="meta">${esc(p.start_date || "")} &rarr; ${esc(p.end_date || "TBD")} &bull; ${done}/${wos.length} completed (${pct}%)</div>
+      <div class="progress"><div style="width:${pct}%"></div></div>
+      <div style="margin-top:10px">${wos.map(w => `<span class="badge">${esc(w.id)} (${esc(w.status)})</span>`).join(" ")}</div>
+    </div>`;
+  }).join("");
+  el.innerHTML = out;
+}
+
+function renderGraph() {
+  const el = document.getElementById("panel-graph");
+  const svgHeight = Math.max(180, Math.max(DATA.frds.length, DATA.blueprints.length, DATA.work_orders.length) * 44 + 40);
+  const colX = [20, 320, 640];
+  let nodesSvg = "";
+  DATA.frds.forEach((f, i) => {
+    const y = 30 + i * 44;
+    nodesSvg += `<rect x="${colX[0]}" y="${y}" width="240" height="30" rx="6" fill="#1e3a5f" stroke="#38bdf8"/><text x="${colX[0]+10}" y="${y+19}" fill="#f1f5f9" font-size="12">${esc(f.id)} (${f.req_count} REQ)</text>`;
+  });
+  DATA.blueprints.slice(0, 10).forEach((b, i) => {
+    const y = 30 + i * 44;
+    nodesSvg += `<rect x="${colX[1]}" y="${y}" width="250" height="30" rx="6" fill="#2e1065" stroke="#a78bfa"/><text x="${colX[1]+10}" y="${y+19}" fill="#f1f5f9" font-size="12">${esc(b.id)} [${esc(b.category)}]</text>`;
+  });
+  DATA.work_orders.forEach((w, i) => {
+    const y = 30 + i * 44;
+    nodesSvg += `<rect x="${colX[2]}" y="${y}" width="240" height="30" rx="6" fill="#064e3b" stroke="#34d399"/><text x="${colX[2]+10}" y="${y+19}" fill="#f1f5f9" font-size="12">${esc(w.id)} (${esc(w.status)})</text>`;
+  });
+  const rows = DATA.frds.filter(f => matches(f.id) || matches(f.title)).map(f => {
+    const linkedWos = DATA.work_orders.filter(w => w.requirements.includes(f.id) || w.blueprints.includes(f.blueprint)).map(w => w.id);
+    return `<tr><td>${esc(f.id)}</td><td>${esc(f.title)}</td><td>${f.req_count}</td><td>${esc(f.blueprint)}</td><td>${esc(linkedWos.join(", ") || "-")}</td></tr>`;
+  }).join("");
+  el.innerHTML = `<svg class="graph" viewBox="0 0 920 ${svgHeight}">${nodesSvg}</svg>
+    <table><thead><tr><th>FRD</th><th>Title</th><th>REQ Count</th><th>Paired Blueprint</th><th>Work Orders</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderFeedback() {
+  const el = document.getElementById("panel-feedback");
+  const thmRows = DATA.themes.filter(t => matches(t.id) || matches(t.title)).map(t =>
+    `<tr><td>${esc(t.id)}</td><td>${esc(t.title)}</td><td>${esc(t.type)}</td><td>${esc(t.priority)}</td><td>${esc(t.status)}</td><td>${t.quotes}</td><td>${esc(t.work_orders.join(", ") || "-")}</td></tr>`
+  ).join("");
+  const fbRows = DATA.feedback.filter(f => matches(f.id) || matches(f.title)).map(f =>
+    `<tr><td>${esc(f.id)}</td><td>${esc(f.title)}</td><td>${esc(f.status)}</td><td>${esc(f.email)}</td><td>${esc(f.themes.join(", ") || "-")}</td></tr>`
+  ).join("");
+  el.innerHTML = `<h3>Themes</h3><table><thead><tr><th>ID</th><th>Title</th><th>Type</th><th>Priority</th><th>Status</th><th>Quotes</th><th>Work Orders</th></tr></thead><tbody>${thmRows}</tbody></table>
+    <h3 style="margin-top:20px">Feedback Inbox</h3><table><thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Submitter</th><th>Themes</th></tr></thead><tbody>${fbRows}</tbody></table>`;
+}
+
+function renderKb() {
+  const el = document.getElementById("panel-kb");
+  const kbRows = DATA.kb.filter(k => matches(k.id) || matches(k.title)).map(k =>
+    `<tr><td>${esc(k.id)}</td><td>${esc(k.category)}</td><td>${esc(k.title)}</td><td>${esc(k.date)}</td><td>${esc(k.file)}</td></tr>`
+  ).join("");
+  const revRows = DATA.reviews.map(r =>
+    `<tr><td>${esc(r.file)}</td><td>${esc(r.title)}</td><td>${esc(r.date)}</td><td>${esc(r.status)}</td></tr>`
+  ).join("") || "<tr><td colspan='4' class='meta'>No drift or review reports yet.</td></tr>";
+  const valIssues = [...DATA.validation.errors.map(e => `<li class='err'>${esc(e)}</li>`), ...DATA.validation.warnings.map(w => `<li class='warn'>${esc(w)}</li>`)].join("") || "<li class='ok'>All graph validation checks passed.</li>";
+  el.innerHTML = `<h3>Validation Summary</h3><ul>${valIssues}</ul>
+    <h3>Knowledge Base</h3><table><thead><tr><th>ID</th><th>Category</th><th>Title</th><th>Date</th><th>Path</th></tr></thead><tbody>${kbRows}</tbody></table>
+    <h3 style="margin-top:20px">Drift &amp; Architecture Reviews</h3><table><thead><tr><th>File</th><th>Title</th><th>Date</th><th>Status</th></tr></thead><tbody>${revRows}</tbody></table>`;
+}
+
+function renderTests() {
+  const el = document.getElementById("panel-tests");
+  const cov = DATA.ac_coverage || {active_acs: [], uncovered_active_acs: [], coverage_pct: 100};
+  const uncoveredHtml = (cov.uncovered_active_acs || []).length
+    ? `<div class="phase-bar"><strong class="warn">Uncovered Active Acceptance Criteria:</strong> <div style="margin-top:8px">${cov.uncovered_active_acs.map(a => `<span class="badge warn">${esc(a)}</span>`).join(" ")}</div></div>`
+    : `<div class="phase-bar"><strong class="ok">All ${cov.active_acs.length} active AC-* criteria are covered by test cases.</strong></div>`;
+  const tcRows = (DATA.tests || []).filter(t => matches(t.id) || matches(t.title)).map(t =>
+    `<tr><td>${esc(t.id)}</td><td>${esc(t.title)}</td><td>${esc(t.type)}</td><td>${esc(t.status)}</td><td>${esc((t.acceptance_criteria || []).join(", ") || "-")}</td><td>${t.test_links}</td><td>${esc(t.last_run || "-")}</td></tr>`
+  ).join("") || "<tr><td colspan='7' class='meta'>No test cases in .factorium/tests/ yet.</td></tr>";
+  el.innerHTML = `${uncoveredHtml}<h3>Test Cases</h3><table><thead><tr><th>ID</th><th>Title</th><th>Type</th><th>Status</th><th>Acceptance Criteria</th><th>Links</th><th>Last Run</th></tr></thead><tbody>${tcRows}</tbody></table>`;
+}
+
+function renderAll() { renderBoard(); renderRoadmap(); renderGraph(); renderTests(); renderFeedback(); renderKb(); }
+document.getElementById("tabNav").addEventListener("click", e => {
+  if (e.target.tagName !== "BUTTON") return;
+  document.querySelectorAll("#tabNav button").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  e.target.classList.add("active");
+  document.getElementById("panel-" + e.target.dataset.tab).classList.add("active");
+});
+document.getElementById("searchBox").addEventListener("input", e => {
+  query = e.target.value.trim().toLowerCase();
+  renderAll();
+});
+document.getElementById("themeBtn").addEventListener("click", () => document.body.classList.toggle("light"));
+renderAll();
+</script>
+</body>
+</html>
