@@ -1,0 +1,28 @@
+{
+  "name": "factorium-skills",
+  "version": "1.0.0",
+  "description": "Local-first, zero-dependency Software Factory skill pack and Pi extension stored in .factorium/.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bhaskarmurthy/factorium-skills.git"
+  },
+  "keywords": [
+    "pi-package",
+    "factorium",
+    "agent-skills",
+    "software-factory",
+    "requirements",
+    "blueprints",
+    "work-orders",
+    "local-first"
+  ],
+  "pi": {
+    "skills": [
+      "./plugins/factorium/skills"
+    ],
+    "extensions": [
+      "./plugins/factorium/extensions/factorium.ts"
+    ]
+  }
+}

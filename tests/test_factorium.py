@@ -195,6 +195,7 @@ class TestCliWorkflows(unittest.TestCase):
 class TestRepoAndManifestIntegrity(unittest.TestCase):
     def test_json_manifests_valid(self) -> None:
         manifests = [
+            REPO_ROOT / "package.json",
             REPO_ROOT / ".claude-plugin" / "marketplace.json",
             REPO_ROOT / ".agents" / "plugins" / "marketplace.json",
             REPO_ROOT / ".cursor-plugin" / "marketplace.json",
@@ -695,6 +696,24 @@ class TestEvalSuite(unittest.TestCase):
             self.assertEqual(run_cli("validate", "--dir", str(tmp / ".factorium")).returncode, 0)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_pi_package_manifest_and_extension(self) -> None:
+        pkg = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8"))
+        self.assertIn("pi-package", pkg.get("keywords", []))
+        pi_cfg = pkg.get("pi", {})
+        self.assertTrue(pi_cfg.get("skills"))
+        self.assertTrue(pi_cfg.get("extensions"))
+        for rel in pi_cfg["skills"]:
+            self.assertTrue((REPO_ROOT / rel).is_dir(), f"Missing pi skill dir: {rel}")
+        for rel in pi_cfg["extensions"]:
+            ext_path = REPO_ROOT / rel
+            self.assertTrue(ext_path.is_file(), f"Missing pi extension: {rel}")
+            ext_text = ext_path.read_text(encoding="utf-8")
+            self.assertIn("export default function", ext_text)
+            for cmd in ("factorium-status", "factorium-validate", "factorium-doctor", "factorium-dashboard", "factorium-diff"):
+                self.assertIn(f'"{cmd}"', ext_text)
+            for imp in re.findall(r'from\s+["\']([^"\']+)["\']', ext_text):
+                self.assertTrue(imp.startswith("node:"), f"Unexpected non-stdlib import in Pi extension: {imp}")
 
 
 if __name__ == "__main__":

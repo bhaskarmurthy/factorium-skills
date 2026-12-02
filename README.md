@@ -101,10 +101,25 @@ Copy the 9 skills into your harness's skills directory:
 
 ### Option 3: Plugin Marketplaces
 
-Installing as a Plugin registers **both** the 9 skills and the 3 read-only specialist subagents ([`plugins/factorium/agents/`](plugins/factorium/agents)):
+Installing as a Plugin registers **both** the skills and the 3 read-only specialist subagents ([`plugins/factorium/agents/`](plugins/factorium/agents)):
 - Claude Code: [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)
 - OpenAI Codex / Agents: [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)
 - Cursor: [`.cursor-plugin/marketplace.json`](.cursor-plugin/marketplace.json)
+
+### Option 4: Pi Package & Extension (`pi install`)
+
+This repository is also a zero-dependency **Pi Package** ([`package.json`](package.json)) bundling all skills plus [`plugins/factorium/extensions/factorium.ts`](plugins/factorium/extensions/factorium.ts):
+
+```bash
+# Install directly from GitHub
+pi install git:github.com/bhaskarmurthy/factorium-skills
+
+# Local development install (or try for one session with -e)
+pi install /path/to/factorium-skills
+pi -e /path/to/factorium-skills
+```
+
+The Pi extension automatically displays a `.factorium/` status badge on session start and adds native slash commands: `/factorium-status`, `/factorium-validate`, `/factorium-doctor`, `/factorium-dashboard`, and `/factorium-diff`.
 
 ---
 
@@ -223,9 +238,11 @@ factorium-skills/
 ├── .cursor-plugin/marketplace.json    # Cursor marketplace manifest
 ├── plugins/factorium/                 # Core Factorium plugin bundle
 │   ├── agents/                        # 3 read-only specialist subagent definitions
+│   ├── extensions/factorium.ts        # Zero-dependency Pi extension (/factorium-* commands & status)
 │   ├── skills/                        # 10 modular AgentSkills (SKILL.md + references/ + templates/ + scripts/)
 │   ├── GEMINI.md & gemini-extension.json
 │   └── POWER.md                       # Kiro power manifest
+├── package.json                       # Pi Package manifest (pi-package)
 ├── demo-project/                      # Full LedgerPulse sample workspace (.factorium/ + dashboard.html)
 ├── evals/                             # 4-layer eval suite (static budgets, routing, scenarios, cross-harness)
 ├── tests/                             # Zero-dependency unittest suite
