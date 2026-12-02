@@ -121,6 +121,33 @@ pi -e /path/to/factorium-skills
 
 The Pi extension automatically displays a `.factorium/` status badge on session start and adds native slash commands: `/factorium-init`, `/factorium-status`, `/factorium-validate`, `/factorium-doctor`, `/factorium-dashboard`, and `/factorium-diff`.
 
+### Option 5: Google Antigravity
+
+Load Factorium as a toggleable Antigravity plugin (skills + 3 specialist subagents via [`plugins/factorium/plugin.json`](plugins/factorium/plugin.json)) using either approach:
+
+- **Global live-dev with UI toggle (zero copying):** Point `~/.gemini/config/plugins.json` at your local checkout:
+  ```json
+  {
+    "entries": [
+      { "path": "/path/to/factorium-skills/plugins" }
+    ]
+  }
+  ```
+- **Single-project / team-shareable:** Antigravity sandboxes workspace `.agents/plugins.json` to paths inside the project root, so add it as a git submodule (or copy `plugins/factorium` into `.agents/plugins/factorium/`):
+  ```bash
+  git submodule add https://github.com/bhaskarmurthy/factorium-skills.git .agents/vendor/factorium-skills
+  ```
+  Then add `.agents/plugins.json`:
+  ```json
+  {
+    "entries": [
+      { "path": ".agents/vendor/factorium-skills/plugins" }
+    ]
+  }
+  ```
+
+Or run `npx skills add bhaskarmurthy/factorium-skills --all` inside the project to install the skills only under `.agents/skills/`.
+
 ---
 
 ## First 5 Minutes (Try It Right Now)
@@ -237,6 +264,7 @@ factorium-skills/
 ├── .claude-plugin/marketplace.json    # Claude Code marketplace manifest
 ├── .cursor-plugin/marketplace.json    # Cursor marketplace manifest
 ├── plugins/factorium/                 # Core Factorium plugin bundle
+│   ├── plugin.json                    # Antigravity native plugin manifest
 │   ├── agents/                        # 3 read-only specialist subagent definitions
 │   ├── extensions/factorium.ts        # Zero-dependency Pi extension (/factorium-* commands & status)
 │   ├── skills/                        # 10 modular AgentSkills (SKILL.md + references/ + templates/ + scripts/)

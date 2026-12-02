@@ -1,0 +1,19 @@
+{
+  "name": "factorium",
+  "displayName": "Factorium",
+  "version": "1.0.0",
+  "description": "Local-first, zero-dependency Software Factory skill pack for Requirements, C4 Blueprints, Work Orders, Execution Harness, Feedback/Themes, Knowledge Base, Tests, Reverse Engineering, and Drift Audits.",
+  "suggestedPrompts": [
+    "Initialize Factorium and start the guided onboarding interview",
+    "Reverse-engineer this codebase into .factorium/ Requirements and Blueprints",
+    "Run a report-only drift audit on my current branch against our Blueprints"
+  ],
+  "author": {
+    "name": "Factorium Contributors"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bhaskarmurthy/factorium-skills.git"
+  },
+  "homepage": "https://github.com/bhaskarmurthy/factorium-skills"
+}

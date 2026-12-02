@@ -199,6 +199,7 @@ class TestRepoAndManifestIntegrity(unittest.TestCase):
             REPO_ROOT / ".claude-plugin" / "marketplace.json",
             REPO_ROOT / ".agents" / "plugins" / "marketplace.json",
             REPO_ROOT / ".cursor-plugin" / "marketplace.json",
+            REPO_ROOT / "plugins" / "factorium" / "plugin.json",
             REPO_ROOT / "plugins" / "factorium" / ".claude-plugin" / "plugin.json",
             REPO_ROOT / "plugins" / "factorium" / ".codex-plugin" / "plugin.json",
             REPO_ROOT / "plugins" / "factorium" / ".cursor-plugin" / "plugin.json",
