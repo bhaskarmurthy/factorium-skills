@@ -2,9 +2,9 @@
 name: factorium
 description: >
   Use when working in a repository with a `.factorium/` Software Factory workspace, initializing a new
-  local-first product specification, starting or resuming a Greenfield onboarding interview, routing
+  local-first product specification, starting or resuming a Greenfield onboarding interview, or routing
   between Requirements, Blueprints, Work Orders, Execution, Tests, Feedback, Knowledge Base, Reverse
-  Engineering, or Drift Detection, or generating the local Factorium dashboard.
+  Engineering, or Drift Detection.
 ---
 
 # Factorium — Local-First Software Factory
@@ -45,5 +45,5 @@ At the start of every Factorium-related conversation, inspect workspace signals 
 - **Plan Mode:** When asked to plan before editing, inspect `.factorium/` and code read-only, present options/trade-offs, and confirm before writing.
 - **References:** Check [references/rules-and-overrides.md](references/rules-and-overrides.md), [references/schema-and-graph.md](references/schema-and-graph.md), [references/host-handoff.md](references/host-handoff.md), and [references/subagent-delegation.md](references/subagent-delegation.md) on demand.
 - **CLI Path Resolution:** References to `../factorium/scripts/factorium.py` in sibling skills are relative to the installed skill directory (`<SKILL_DIR>/../factorium/scripts/factorium.py` or `$CLAUDE_PLUGIN_ROOT/skills/factorium/scripts/factorium.py`), not the project `cwd`.
-- **Verify Every Structural Edit:** Run `python3 path/to/factorium/scripts/factorium.py validate` after structural edits and `dashboard` at milestones.
+- **Verify Every Structural Edit:** Run `python3 path/to/factorium/scripts/factorium.py validate` after structural edits.
 - **Commit Discipline:** Never commit, push, or open a PR unless requested.

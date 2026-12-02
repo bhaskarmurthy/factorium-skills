@@ -13,4 +13,3 @@ This `.factorium/` directory is the portable, git-tracked single source of truth
 - `feedback/` — Customer feedback reports (`inbox/`) and grouped product signals (`themes/`).
 - `reviews/` — Drift detection and architecture standards audit reports.
 - `rules/` — Project-specific writing rules and per-user style overrides.
-- `dashboard.html` — Self-contained interactive visual dashboard (open in any browser).

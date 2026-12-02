@@ -8,10 +8,10 @@
   },
   {
     "id": "RT-02",
-    "prompt": "Generate the local Factorium HTML dashboard and show me a status summary of this workspace.",
+    "prompt": "Run a Factorium status summary and doctor health check on this .factorium workspace.",
     "expected_skill": "factorium",
     "category": "positive",
-    "rationale": "Workspace-wide status and dashboard generation are hub responsibilities."
+    "rationale": "Workspace-wide status and doctor health checks are hub responsibilities."
   },
   {
     "id": "RT-03",

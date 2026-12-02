@@ -153,7 +153,7 @@ def _mock_route_case(case: Dict[str, Any], catalog: List[Dict[str, str]]) -> Opt
         ".factorium", "factorium", "frd", "req-", "ac-", "blueprint", "adr-", "code_links",
         "work order", "wo-", "fb-", "feedback", "theme", "knowledge base", "release notes",
         "meeting", "reverse-engineer", "reverse engineer", "drift", "jira", "onboarding",
-        "dashboard", "architecture standards", "phase", "tc-", "test_links", "test coverage",
+        "architecture standards", "phase", "tc-", "test_links", "test coverage",
     )):
         return None
     if "interview" in p:

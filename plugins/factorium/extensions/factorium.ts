@@ -156,18 +156,6 @@ export default function factoriumExtension(pi: ExtensionAPI): void {
     },
   });
 
-  pi.registerCommand("factorium-dashboard", {
-    description: "Generate self-contained offline .factorium/dashboard.html",
-    handler: async (_args, ctx) => {
-      if (!requireWorkspace(ctx)) return;
-      const res = await runFactorium(pi, ctx, ["dashboard"]);
-      ctx.ui.notify(
-        (res.stdout || res.stderr || "Dashboard generated").trim(),
-        res.code === 0 ? "info" : "error",
-      );
-    },
-  });
-
   pi.registerCommand("factorium-diff", {
     description: "Map changed files to impacted Blueprints and Requirements",
     handler: async (args, ctx) => {

@@ -41,8 +41,6 @@ A **local-first, zero-dependency, multi-harness** AgentSkills plugin pack that t
   - Store meeting transcripts, product research, release notes, topic guidelines, and enforceable Architecture Standards in `.factorium/knowledge-base/`.
 - **Automated Drift Audits & Self-Hosted CI Drift Bot:**
   - Deterministic, \$0 checks (`factorium.py validate --check-code-links` and `diff-links`) plus an opt-in, provider-agnostic AI Drift Bot for GitHub Actions and local `pre-push` git hooks.
-- **Self-Contained Offline HTML Dashboard:**
-  - Generate `.factorium/dashboard.html` with a single CLI command — zero CDN links, zero external JS/CSS, works completely offline.
 - **Parallel Read-Only Specialist Subagents:**
   - Delegate codebase analysis, 6-dimension code/spec reviews, and drift audits to read-only subagents while the parent orchestrator remains the single writer to `.factorium/` (with automatic sequential fallback on single-agent harnesses).
 
@@ -119,7 +117,7 @@ pi install /path/to/factorium-skills
 pi -e /path/to/factorium-skills
 ```
 
-The Pi extension automatically displays a `.factorium/` status badge on session start and adds native slash commands: `/factorium-init`, `/factorium-status`, `/factorium-validate`, `/factorium-doctor`, `/factorium-dashboard`, and `/factorium-diff`.
+The Pi extension automatically displays a `.factorium/` status badge on session start and adds native slash commands: `/factorium-init`, `/factorium-status`, `/factorium-validate`, `/factorium-doctor`, and `/factorium-diff`.
 
 ### Option 5: Google Antigravity
 
@@ -153,10 +151,10 @@ Or run `npx skills add bhaskarmurthy/factorium-skills --all` inside the project 
 ## First 5 Minutes (Try It Right Now)
 
 ### Path A: Explore the Bundled Demo (`LedgerPulse`)
-1. Open [`demo-project/.factorium/dashboard.html`](demo-project/.factorium/dashboard.html) in your browser to see a complete Software Factory workspace (requirements, blueprints, work orders, feedback themes, and reviews).
-2. Validate the demo workspace from the terminal:
+1. Inspect and validate the [`demo-project/.factorium/`](demo-project/.factorium/) workspace from the terminal:
    ```bash
-   python3 plugins/factorium/skills/factorium/scripts/factorium.py validate --dir demo-project/.factorium
+   python3 plugins/factorium/skills/factorium/scripts/factorium.py status --dir demo-project/.factorium
+   python3 plugins/factorium/skills/factorium/scripts/factorium.py validate --dir demo-project/.factorium --check-code-links
    ```
 
 ### Path B: Initialize Factorium in Your Own Repository
@@ -271,7 +269,7 @@ factorium-skills/
 │   ├── GEMINI.md & gemini-extension.json
 │   └── POWER.md                       # Kiro power manifest
 ├── package.json                       # Pi Package manifest (pi-package)
-├── demo-project/                      # Full LedgerPulse sample workspace (.factorium/ + dashboard.html)
+├── demo-project/                      # Full LedgerPulse sample workspace (.factorium/ + src/ + tests/)
 ├── evals/                             # 4-layer eval suite (static budgets, routing, scenarios, cross-harness)
 ├── tests/                             # Zero-dependency unittest suite
 └── LICENSE                            # MIT License
@@ -284,7 +282,6 @@ When initialized in your repository, Factorium creates:
 ```text
 .factorium/
 ├── config.yaml                        # Project metadata, counters, statuses, labels, optional multi-repo map
-├── dashboard.html                     # Generated self-contained offline dashboard
 ├── requirements/
 │   ├── overview/                      # 01-business-problem.md .. 06-technical-requirements.md
 │   └── features/                      # Capability-grouped FRD-*.md files
@@ -336,9 +333,8 @@ python3 plugins/factorium/skills/factorium/scripts/factorium.py doctor
 python3 plugins/factorium/skills/factorium/scripts/factorium.py init-wo WO-001
 python3 plugins/factorium/skills/factorium/scripts/factorium.py update-wo-context WO-001 --status in_progress
 
-# Export requirements/blueprints or generate the offline HTML dashboard
+# Export requirements and blueprints as Markdown
 python3 plugins/factorium/skills/factorium/scripts/factorium.py export all --out spec-export.md
-python3 plugins/factorium/skills/factorium/scripts/factorium.py dashboard
 
 # Map changed files to impacted Blueprints/FRDs & install CI/git hooks
 python3 plugins/factorium/skills/factorium/scripts/factorium.py diff-links --json
@@ -403,12 +399,10 @@ repositories:
 
 Explore [`demo-project/.factorium/`](demo-project/.factorium/) (**LedgerPulse**, a sample invoicing and webhook application) to see every Factorium module populated, cross-linked, and validated:
 
-- Open [`demo-project/.factorium/dashboard.html`](demo-project/.factorium/dashboard.html) directly in any browser.
-- Regenerate or validate the demo workspace:
-  ```bash
-  python3 plugins/factorium/skills/factorium/scripts/factorium.py validate --dir demo-project/.factorium
-  python3 plugins/factorium/skills/factorium/scripts/factorium.py dashboard --dir demo-project/.factorium
-  ```
+```bash
+python3 plugins/factorium/skills/factorium/scripts/factorium.py status --dir demo-project/.factorium
+python3 plugins/factorium/skills/factorium/scripts/factorium.py validate --dir demo-project/.factorium --check-code-links
+```
 
 ---
 
@@ -440,7 +434,7 @@ python3 evals/run_evals.py --harness pi --suite scenarios
 
 ### Privacy & Ownership
 - **100% Local & Git-Tracked:** All requirements, blueprints, work orders, feedback, and reviews live as plain Markdown and YAML files inside `.factorium/` under your version control.
-- **No Telemetry or External Hosting:** Neither `factorium.py` nor `dashboard.html` phones home or loads external assets. Network calls occur only if you explicitly configure an API secret for the opt-in CI Drift Bot.
+- **No Telemetry or External Hosting:** `factorium.py` never phones home or loads external assets. Network calls occur only if you explicitly configure an API secret for the opt-in CI Drift Bot.
 
 ### Practical Tips
 - **Pause & Resume Anytime:** If a greenfield interview or brownfield reverse-engineering session runs long, ask your agent to pause; progress is saved in `onboarding-state.md` or `reverse-engineering-state.md`.

@@ -9,7 +9,6 @@
 ├── README.md                      # Human overview of the workspace
 ├── onboarding-state.md            # Optional resumable checkpoint for Greenfield interview
 ├── reverse-engineering-state.md   # Optional resumable checkpoint for Brownfield mapping
-├── dashboard.html                 # Self-contained offline visual dashboard
 ├── knowledge-base/              # meeting-transcripts/, product-research/, release-notes/, topics/, standards/, assets/
 ├── requirements/
 │   ├── overview/                # 01-business-problem.md .. 06-technical-requirements.md

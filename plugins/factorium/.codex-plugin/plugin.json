@@ -17,13 +17,13 @@
   "interface": {
     "displayName": "Factorium",
     "shortDescription": "Local-first Software Factory skills and .factorium/ workspace — zero hosting required.",
-    "longDescription": "Portable, git-native Software Factory SDLC pack: Requirements, C4 Blueprints, Work Orders, 3-phase Execution Harness, Feedback/Themes, Knowledge Base, Reverse Engineering, Drift Audits, and a self-contained HTML dashboard.",
+    "longDescription": "Portable, git-native Software Factory SDLC pack: Requirements, C4 Blueprints, Work Orders, 3-phase Execution Harness, Feedback/Themes, Knowledge Base, Tests, Reverse Engineering, and Drift Audits.",
     "category": "developer-tools",
     "capabilities": [
       "Resumable product onboarding interview and Requirements authoring",
       "C4 Container, Component, and Feature Blueprints with code_links",
       "Work Order extraction, phase planning, and 3-phase execution checklists",
-      "Zero-dependency CLI validation and offline HTML dashboard generation"
+      "Zero-dependency CLI validation, diagnostics, and JSON status summaries"
     ],
     "brandColor": "#0f172a",
     "defaultPrompt": "Inspect .factorium/ (or initialize it if missing) and follow the Factorium skill workflow."

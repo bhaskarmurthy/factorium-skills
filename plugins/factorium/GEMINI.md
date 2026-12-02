@@ -26,5 +26,5 @@ Read-only fan-out (single-writer parent updates `.factorium/`, sequential fallba
 
 ## CLI & Multi-Repo Control Plane
 
-- Zero-dependency Python 3.9+ CLI: `skills/factorium/scripts/factorium.py` (`init`, `status`, `list`, `validate`, `doctor`, `init-wo`, `update-wo-context`, `export`, `dashboard`, `diff-links`, `init-ci`).
+- Zero-dependency Python 3.9+ CLI: `skills/factorium/scripts/factorium.py` (`init`, `status`, `list`, `validate`, `doctor`, `init-wo`, `update-wo-context`, `export`, `diff-links`, `init-ci`).
 - Multi-repo control-plane workspaces declare `repositories:` in `.factorium/config.yaml` (overridable via `FACTORIUM_REPO_<UPPER_SNAKE_ID>`) and tag `code_links` with `repo: <id>`.

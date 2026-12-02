@@ -49,4 +49,4 @@ Offer three entry styles upfront:
   1. Draft Container, Component, and Feature Blueprints (`factorium-blueprints`).
   2. Extract initial Work Orders into Phase 1 (`factorium-work-orders`).
   3. Customize `.factorium/AGENT-GUIDE.md` and optionally add a host instruction pointer per [host-handoff.md](host-handoff.md).
-  4. Run `factorium.py validate` and `factorium.py dashboard`.
+  4. Run `factorium.py validate`.

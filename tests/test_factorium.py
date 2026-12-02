@@ -181,16 +181,6 @@ class TestCliWorkflows(unittest.TestCase):
         chk.write_text(chk.read_text(encoding="utf-8").replace("[x] Review Work Order", "[ ] Review Work Order"), encoding="utf-8")
         self.assertNotEqual(run_cli("validate", "--dir", str(fdir5)).returncode, 0)
 
-    def test_dashboard_offline_and_complete(self) -> None:
-        out_html = self.tmp / "dash.html"
-        res = run_cli("dashboard", "--out", str(out_html), "--dir", str(DEMO_FDIR))
-        self.assertEqual(res.returncode, 0, res.stderr)
-        content = out_html.read_text(encoding="utf-8")
-        for needle in ("LedgerPulse", "WO-001", "FRD-INV", "BP-FEAT-INV", "THM-001"):
-            self.assertIn(needle, content)
-        self.assertNotRegex(content, r"<script[^>]+src=[\"']https?://")
-        self.assertNotRegex(content, r"<link[^>]+href=[\"']https?://")
-
 
 class TestRepoAndManifestIntegrity(unittest.TestCase):
     def test_json_manifests_valid(self) -> None:
@@ -711,7 +701,7 @@ class TestEvalSuite(unittest.TestCase):
             self.assertTrue(ext_path.is_file(), f"Missing pi extension: {rel}")
             ext_text = ext_path.read_text(encoding="utf-8")
             self.assertIn("export default function", ext_text)
-            for cmd in ("factorium-init", "factorium-status", "factorium-validate", "factorium-doctor", "factorium-dashboard", "factorium-diff"):
+            for cmd in ("factorium-init", "factorium-status", "factorium-validate", "factorium-doctor", "factorium-diff"):
                 self.assertIn(f'"{cmd}"', ext_text)
             self.assertIn("requireWorkspace", ext_text)
             for imp in re.findall(r'from\s+["\']([^"\']+)["\']', ext_text):
