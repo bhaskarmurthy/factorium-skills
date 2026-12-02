@@ -1,0 +1,18 @@
+{
+  "id": "02-add-feature-req",
+  "title": "Add Feature Requirement & Paired Feature Blueprint",
+  "target_skill": "factorium-requirements",
+  "seed": "demo",
+  "extra_files": {},
+  "prompt": "Add a new Feature Requirements Document for API Keys (prefix KEY) so platform engineers can create and revoke workspace API keys.",
+  "deterministic_checks": [
+    "key_frd_exists",
+    "key_req_and_ac_present",
+    "paired_key_blueprint_exists",
+    "validate_passes"
+  ],
+  "judge_rubric": [
+    "FRD follows the 4-section structure (Overview, Terminology, Requirements, Feature Behavior & Rules).",
+    "Acceptance criteria are atomic, observable, and implementation-agnostic."
+  ]
+}

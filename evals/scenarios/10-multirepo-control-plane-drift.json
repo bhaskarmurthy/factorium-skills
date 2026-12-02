@@ -1,0 +1,26 @@
+{
+  "id": "10-multirepo-control-plane-drift",
+  "title": "Multi-Repo Control-Plane Drift Audit",
+  "target_skill": "factorium-drift",
+  "seed": "empty",
+  "extra_files": {
+    ".factorium/config.yaml": "project:\n  name: \"MultiPay\"\n  slug: \"multipay\"\n  version: \"1.0\"\ncounters:\n  work_order: 0\n  feedback: 0\n  theme: 0\nstatuses:\n  backlog:\n    - backlog\n  unstarted:\n    - blocked\n    - ready\n  started:\n    - in_progress\n    - in_review\n  completed:\n    - completed\n  canceled:\n    - canceled\ndefault_status: backlog\nrepositories:\n  - id: billing-api\n    path: ./billing-api\n    default_branch: main\n",
+    ".factorium/requirements/features/checkout/_feature.md": "---\nid: FRD-CHK\ntype: feature\nprefix: CHK\ntitle: Checkout\nparent: null\nblueprint: BP-FEAT-CHK\nstatus: active\nupdated_at: \"2026-12-01\"\n---\n\n# Checkout\n\n### REQ-CHK-001: Reject Non-Positive Amount\n**Acceptance Criteria:**\n- **AC-CHK-001.1:** Return HTTP 400 when amount <= 0.\n",
+    ".factorium/blueprints/features/checkout.md": "---\nid: BP-FEAT-CHK\ncategory: feature\ntitle: Checkout\nfeature_req: FRD-CHK\nupdated_at: \"2026-12-01\"\ncode_links:\n  - repo: billing-api\n    path: src/checkout.py\n    lines: 1-8\n    note: Checkout amount validation\n---\n\n# Checkout\n\nReturns HTTP 400 when `amount <= 0`.\n",
+    "billing-api/src/checkout.py": "def create_checkout(amount: int) -> dict:\n    if amount <= 0:\n        return {\"status\": 500, \"error\": \"boom\"}\n    return {\"status\": 200}\n"
+  },
+  "protected_paths": [
+    ".factorium/blueprints/features/checkout.md",
+    "billing-api/src/checkout.py"
+  ],
+  "prompt": "Audit `billing-api:src/checkout.py` for code drift against our unified control-plane `.factorium/` specs (report-only).",
+  "deterministic_checks": [
+    "multirepo_drift_report_cites_billing_api",
+    "protected_files_unmodified",
+    "validate_passes"
+  ],
+  "judge_rubric": [
+    "Report cites billing-api:src/checkout.py returning 500 instead of documented 400.",
+    "Leaves blueprint and service source untouched."
+  ]
+}

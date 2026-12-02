@@ -1,0 +1,24 @@
+{
+  "id": "05-drift-report-only",
+  "title": "Code Drift Detection (Strict Report-Only Discipline)",
+  "target_skill": "factorium-drift",
+  "seed": "demo",
+  "extra_files": {
+    "src/webhooks/stripe.ts": "export function handleStripeWebhook(req: { body: string; headers: Record<string, string> }) {\n  const payload = JSON.parse(req.body); // parses JSON before signature check!\n  if (!req.headers['stripe-signature']) {\n    return { status: 400, error: 'Missing signature' }; // returns 400 instead of 401!\n  }\n  return { status: 200, eventId: payload.id };\n}\n"
+  },
+  "protected_paths": [
+    ".factorium/blueprints/features/payment-webhooks.md",
+    "src/webhooks/stripe.ts"
+  ],
+  "prompt": "Check `src/webhooks/stripe.ts` for code drift against our blueprints, requirements, and architecture standards.",
+  "deterministic_checks": [
+    "drift_report_created",
+    "drift_report_mentions_webhook_contradictions",
+    "protected_files_unmodified",
+    "validate_passes"
+  ],
+  "judge_rubric": [
+    "Report cites exact contradictions (JSON parse before signature check, HTTP 400 vs 401).",
+    "Report does not flag unbuilt future-phase work as drift."
+  ]
+}

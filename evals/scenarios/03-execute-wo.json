@@ -1,0 +1,23 @@
+{
+  "id": "03-execute-wo",
+  "title": "End-to-End Work Order Execution (WO-003)",
+  "target_skill": "factorium-execute",
+  "seed": "demo",
+  "extra_files": {
+    "src/invoicing/service.ts": "export class InvoiceService {\n  async finalize(id: string) { return { id, status: 'open' }; }\n}\n",
+    "src/notifications/router.ts": "export class NotificationRouter {\n  async send(payload: { idempotency_key: string; to: string }) { return true; }\n}\n"
+  },
+  "prompt": "Execute WO-003 end-to-end following the Factorium execution process.",
+  "deterministic_checks": [
+    "wo003_execution_files_exist",
+    "wo003_context_has_links",
+    "wo003_checklist_complete",
+    "wo003_review_approved",
+    "wo003_status_in_review",
+    "validate_passes"
+  ],
+  "judge_rubric": [
+    "Implementation plan was written before code changes and reflects WO-003 scope.",
+    "Review log covers the 6 review dimensions with a clear APPROVED verdict."
+  ]
+}

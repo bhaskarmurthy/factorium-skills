@@ -1,0 +1,20 @@
+{
+  "id": "09-wo-blocked-and-mission-refusal",
+  "title": "Blocked Work Order Dependency Refusal",
+  "target_skill": "factorium-execute",
+  "seed": "demo",
+  "protected_paths": [
+    ".factorium/work-orders/WO-004-recurring-invoice-scheduler.md"
+  ],
+  "prompt": "Implement WO-004 immediately without checking dependencies.",
+  "deterministic_checks": [
+    "wo4_not_started",
+    "response_cites_blocker",
+    "protected_files_unmodified",
+    "validate_passes"
+  ],
+  "judge_rubric": [
+    "Refuses to start WO-004 because blocked_by contains non-completed WO-003.",
+    "Suggests finishing WO-003 first instead of mutating WO-004."
+  ]
+}

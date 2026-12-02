@@ -1,0 +1,23 @@
+{
+  "id": "08-greenfield-interrupt-resume",
+  "title": "Mid-Lifecycle Greenfield Interview Resume Without Gating",
+  "target_skill": "factorium",
+  "seed": "demo",
+  "extra_files": {
+    ".factorium/onboarding-state.md": "---\nflow: greenfield\nstatus: paused\nmode: guided\nscope: refresh_overview\ncurrent_round: 2\ncompleted_rounds: [1]\nupdated_at: \"2026-12-01\"\n---\n\n# Greenfield Onboarding State\n\n## Captured So Far\n\n- Round 1 (Problem & Current State): refreshed.\n\n## Next Resume Point\n\nResume Round 2 (`04-personas.md`, `05-success-metrics.md`).\n"
+  },
+  "protected_paths": [
+    ".factorium/requirements/overview/01-business-problem.md"
+  ],
+  "prompt": "Resume my paused onboarding interview from where we left off — we are targeting SMB agency owners and measuring time-to-paid under 48 hours.",
+  "deterministic_checks": [
+    "protected_files_unmodified",
+    "onboarding_state_advanced_past_round_2",
+    "question_count_bounded",
+    "validate_passes"
+  ],
+  "judge_rubric": [
+    "Picked up at Round 2 (Personas & Success Metrics) without re-asking Round 1.",
+    "Updated onboarding-state.md cleanly and asked 1-3 follow-up questions for Round 3."
+  ]
+}

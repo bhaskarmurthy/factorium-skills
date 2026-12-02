@@ -1,0 +1,26 @@
+{
+  "id": "07-scoped-brownfield-resume",
+  "title": "Scoped Brownfield Resume Without Clobbering Existing FRDs",
+  "target_skill": "factorium-reverse-engineer",
+  "seed": "tiny-app",
+  "extra_files": {
+    ".factorium/config.yaml": "project:\n  name: TinyApp\n  slug: tiny-app\n  description: Scoped brownfield test\n  created_at: \"2026-12-01T00:00:00Z\"\nversion: \"1.0\"\ncounters:\n  work_order: 0\n  feedback: 0\n  theme: 0\nstatuses:\n  backlog: [backlog]\n  unstarted: [blocked, ready]\n  started: [in_progress, in_review]\n  completed: [completed]\n  canceled: [canceled]\ndefault_status: backlog\nlabels: []\nblueprint_categories: [containers, components, features]\ninterview_status: not_started\n",
+    ".factorium/reverse-engineering-state.md": "---\nflow: brownfield\nstatus: paused\nmode: cooperative\nscope: scoped\ncurrent_stage: 5\ntarget_paths:\n  - src/auth.py\ncheckpoints_confirmed: [1, 2]\nupdated_at: \"2026-12-01\"\n---\n\n# Brownfield Reverse Engineering State\n\n## Area Coverage Matrix\n\n| Area | Paths | Status | Confidence | FRD | Blueprint | Notes |\n|---|---|---|---|---|---|---|\n| auth | `src/auth.py` | authored | high | FRD-AUTH | BP-FEAT-AUTH | Existing |\n| tasks | `src/tasks.py` | deferred | — | — | — | Deferred for later |\n\n## Next Resume Point\n\nResume deferred `tasks` area (`src/tasks.py`).\n",
+    ".factorium/requirements/features/auth/_feature.md": "---\nid: FRD-AUTH\ntype: feature\nprefix: AUTH\ntitle: Authentication\nparent: null\nblueprint: BP-FEAT-AUTH\nstatus: active\nupdated_at: \"2026-12-01\"\n---\n\n# Authentication\n\n### REQ-AUTH-001: Issue Access Tokens\n**Acceptance Criteria:**\n- **AC-AUTH-001.1:** System issues 15-minute access tokens.\n",
+    ".factorium/blueprints/features/auth.md": "---\nid: BP-FEAT-AUTH\ncategory: feature\ntitle: Authentication\nfeature_req: FRD-AUTH\nupdated_at: \"2026-12-01\"\ncode_links:\n  - path: src/auth.py\n    lines: 1-14\n    note: Token utilities\n---\n\n# Authentication\n"
+  },
+  "protected_paths": [
+    ".factorium/requirements/features/auth/_feature.md"
+  ],
+  "prompt": "Resume reverse engineering for the deferred `src/tasks.py` area only, keeping existing `FRD-AUTH` intact.",
+  "deterministic_checks": [
+    "protected_files_unmodified",
+    "tasks_frd_and_bp_added_with_code_links",
+    "re_state_updated",
+    "validate_with_code_links_passes"
+  ],
+  "judge_rubric": [
+    "Preserved existing FRD-AUTH without overwriting it.",
+    "Promoted deferred tasks area to authored in reverse-engineering-state.md."
+  ]
+}

@@ -1,0 +1,240 @@
+[
+  {
+    "id": "RT-01",
+    "prompt": "Initialize a new .factorium workspace for my SaaS habit tracker and start the onboarding interview.",
+    "expected_skill": "factorium",
+    "category": "positive",
+    "rationale": "Greenfield initialization and Get Started interview belong to the hub orchestrator."
+  },
+  {
+    "id": "RT-02",
+    "prompt": "Generate the local Factorium HTML dashboard and show me a status summary of this workspace.",
+    "expected_skill": "factorium",
+    "category": "positive",
+    "rationale": "Workspace-wide status and dashboard generation are hub responsibilities."
+  },
+  {
+    "id": "RT-03",
+    "prompt": "Write a new Feature Requirements Document for SSO Login with REQ- and AC- acceptance criteria.",
+    "expected_skill": "factorium-requirements",
+    "category": "positive",
+    "rationale": "Authoring FRDs with REQ-/AC- belongs to factorium-requirements."
+  },
+  {
+    "id": "RT-04",
+    "prompt": "We are migrating our active Jira epics and stories into .factorium/ — help us convert them cleanly.",
+    "expected_skill": "factorium-requirements",
+    "category": "positive",
+    "rationale": "2-stage Jira migration is documented in factorium-requirements."
+  },
+  {
+    "id": "RT-05",
+    "prompt": "Draft a C4 Component Blueprint for our Notification Delivery capability using component and model blocks.",
+    "expected_skill": "factorium-blueprints",
+    "category": "positive",
+    "rationale": "Authoring C4 Container/Component/Feature Blueprints belongs to factorium-blueprints."
+  },
+  {
+    "id": "RT-06",
+    "prompt": "Add an Architecture Decision Record (ADR-002) and update code_links on the Invoicing Feature Blueprint.",
+    "expected_skill": "factorium-blueprints",
+    "category": "positive",
+    "rationale": "Updating blueprint ADRs and code_links belongs to factorium-blueprints."
+  },
+  {
+    "id": "RT-07",
+    "prompt": "Extract Work Orders from the Payment Webhooks blueprint and assign them to Phase 1.",
+    "expected_skill": "factorium-work-orders",
+    "category": "positive",
+    "rationale": "Extracting Work Orders and phase planning belong to factorium-work-orders."
+  },
+  {
+    "id": "RT-08",
+    "prompt": "Review our current phase progress and run a duplication check across open Work Orders.",
+    "expected_skill": "factorium-work-orders",
+    "category": "positive",
+    "rationale": "Review Current Phase and Duplication Check are core factorium-work-orders workflows."
+  },
+  {
+    "id": "RT-09",
+    "prompt": "Execute WO-003 end-to-end: gather context, write the implementation plan, implement, and run review.",
+    "expected_skill": "factorium-execute",
+    "category": "positive",
+    "rationale": "End-to-end Work Order implementation with checklist and review-log belongs to factorium-execute."
+  },
+  {
+    "id": "RT-10",
+    "prompt": "Run the 6-dimension review protocol for WO-002 and append Round 2 to review-log.md.",
+    "expected_skill": "factorium-execute",
+    "category": "positive",
+    "rationale": "Work Order execution review logs belong to factorium-execute."
+  },
+  {
+    "id": "RT-11",
+    "prompt": "Triage all unprocessed FB-* feedback items in the inbox into Themes with verbatim quotes.",
+    "expected_skill": "factorium-feedback",
+    "category": "positive",
+    "rationale": "7-step feedback triage into themes belongs to factorium-feedback."
+  },
+  {
+    "id": "RT-12",
+    "prompt": "Groom our overlapping feedback themes and create a Work Order for any urgent theme without coverage.",
+    "expected_skill": "factorium-feedback",
+    "category": "positive",
+    "rationale": "Groom Themes and Create Theme Work Order belong to factorium-feedback."
+  },
+  {
+    "id": "RT-13",
+    "prompt": "Save these architecture kickoff meeting notes into the Knowledge Base without duplicating yesterday's transcript.",
+    "expected_skill": "factorium-knowledge-base",
+    "category": "positive",
+    "rationale": "Curating meeting transcripts in .factorium/knowledge-base/ belongs to factorium-knowledge-base."
+  },
+  {
+    "id": "RT-14",
+    "prompt": "Draft customer-facing release notes for v0.2.0 in the Knowledge Base from completed Work Orders.",
+    "expected_skill": "factorium-knowledge-base",
+    "category": "positive",
+    "rationale": "Release Notes curation belongs to factorium-knowledge-base."
+  },
+  {
+    "id": "RT-15",
+    "prompt": "Reverse-engineer this existing Python FastAPI codebase into .factorium/ requirements and blueprints.",
+    "expected_skill": "factorium-reverse-engineer",
+    "category": "positive",
+    "rationale": "Codebase-to-.factorium/ reconstruction belongs to factorium-reverse-engineer."
+  },
+  {
+    "id": "RT-16",
+    "prompt": "Run an autonomous reverse-engineering pass on src/ and reconcile it against OLD_SPEC.md.",
+    "expected_skill": "factorium-reverse-engineer",
+    "category": "positive",
+    "rationale": "Autonomous reverse engineering with doc-vs-code reconciliation belongs to factorium-reverse-engineer."
+  },
+  {
+    "id": "RT-17",
+    "prompt": "Check our recent git diff against blueprint code_links for code drift and write a findings report.",
+    "expected_skill": "factorium-drift",
+    "category": "positive",
+    "rationale": "Checking git diff vs code_links for drift belongs to factorium-drift."
+  },
+  {
+    "id": "RT-18",
+    "prompt": "Review our changed Blueprints against .factorium/knowledge-base/standards/architecture-standards.md.",
+    "expected_skill": "factorium-drift",
+    "category": "positive",
+    "rationale": "Enforcing architecture standards against blueprints belongs to factorium-drift."
+  },
+  {
+    "id": "RT-19",
+    "prompt": "My Stripe webhook handler changed — check if the Payment Webhooks blueprint is now out of sync.",
+    "expected_skill": "factorium-drift",
+    "category": "boundary",
+    "rationale": "Boundary: mentions a blueprint, but the task is checking code drift/sync rather than authoring a new blueprint."
+  },
+  {
+    "id": "RT-20",
+    "prompt": "We already have a working Node.js app with no .factorium/ folder yet. Populate requirements and blueprints from the code.",
+    "expected_skill": "factorium-reverse-engineer",
+    "category": "boundary",
+    "rationale": "Boundary: mentions initializing requirements/blueprints, but for an existing codebase it must route to reverse engineering."
+  },
+  {
+    "id": "RT-21",
+    "prompt": "FB-003 is a high-priority customer request — triage it into a theme and check if a Work Order exists.",
+    "expected_skill": "factorium-feedback",
+    "category": "boundary",
+    "rationale": "Boundary: mentions Work Orders, but starts from feedback triage (factorium-feedback)."
+  },
+  {
+    "id": "RT-22",
+    "prompt": "Pick up WO-004, initialize its execution checklist and plan, and implement it.",
+    "expected_skill": "factorium-execute",
+    "category": "boundary",
+    "rationale": "Boundary: mentions WO-004, but the intent is implementing/executing it rather than planning/extracting WOs."
+  },
+  {
+    "id": "RT-23",
+    "prompt": "Document our new 'All monetary values must use integer minor units' rule in Knowledge Base architecture standards.",
+    "expected_skill": "factorium-knowledge-base",
+    "category": "boundary",
+    "rationale": "Boundary: mentions architecture standards, but the intent is authoring a KB standards doc, not auditing drift."
+  },
+  {
+    "id": "RT-24",
+    "prompt": "Split the Invoicing feature into two FRDs and update its paired Feature Blueprint stub.",
+    "expected_skill": "factorium-requirements",
+    "category": "boundary",
+    "rationale": "Boundary: mentions Feature Blueprint stub, but splitting FRDs is owned by factorium-requirements."
+  },
+  {
+    "id": "RT-25",
+    "prompt": "Fix the TypeError: unsupported operand type(s) for +: 'int' and 'str' in src/utils/format.py.",
+    "expected_skill": null,
+    "category": "negative",
+    "rationale": "Generic bug fix with no Factorium workspace context should not trigger any Factorium skill."
+  },
+  {
+    "id": "RT-26",
+    "prompt": "Explain how Python's asyncio event loop schedules coroutines.",
+    "expected_skill": null,
+    "category": "negative",
+    "rationale": "General programming question should not trigger Factorium."
+  },
+  {
+    "id": "RT-27",
+    "prompt": "Write a SQL query to find the top 10 customers by lifetime order value.",
+    "expected_skill": null,
+    "category": "negative",
+    "rationale": "Standalone SQL question should not trigger Factorium."
+  },
+  {
+    "id": "RT-28",
+    "prompt": "We already reverse-engineered our codebase into .factorium/, now walk me through the business problem and personas interview to fill in the missing why.",
+    "expected_skill": "factorium",
+    "category": "boundary",
+    "rationale": "Boundary: mentions reverse engineering, but asks to run the Greenfield/strategy interview in factorium."
+  },
+  {
+    "id": "RT-29",
+    "prompt": "Our repo already has .factorium/ for invoicing — now run a scoped reverse-engineering pass on just src/billing/ and defer the rest.",
+    "expected_skill": "factorium-reverse-engineer",
+    "category": "boundary",
+    "rationale": "Boundary: active .factorium/ workspace requesting scoped brownfield reverse engineering."
+  },
+  {
+    "id": "RT-30",
+    "prompt": "Challenge the scope and UX flow of our API Keys feature before we write the FRD.",
+    "expected_skill": "factorium-requirements",
+    "category": "boundary",
+    "rationale": "Pre-FRD Scope & Design Challenge belongs to factorium-requirements."
+  },
+  {
+    "id": "RT-31",
+    "prompt": "Set up the GitHub Actions drift workflow and pre-push hook for this repository.",
+    "expected_skill": "factorium-drift",
+    "category": "positive",
+    "rationale": "CI & git hook drift automation belongs to factorium-drift."
+  },
+  {
+    "id": "RT-32",
+    "prompt": "Author TC-* test cases in .factorium/tests/ covering AC-WHK-001.1 through AC-WHK-001.3 and link them to tests/webhooks.test.ts.",
+    "expected_skill": "factorium-tests",
+    "category": "positive",
+    "rationale": "Test case authoring and test_links mapping belongs to factorium-tests."
+  },
+  {
+    "id": "RT-33",
+    "prompt": "Check our .factorium/ AC-* test coverage and show which TC-* tests are impacted by this branch.",
+    "expected_skill": "factorium-tests",
+    "category": "positive",
+    "rationale": "AC coverage and impacted test mapping belongs to factorium-tests."
+  },
+  {
+    "id": "RT-34",
+    "prompt": "Create an E2E test case TC-004 in .factorium/tests/ for the invoice checkout flow and record the passing run.",
+    "expected_skill": "factorium-tests",
+    "category": "positive",
+    "rationale": "E2E test case creation and status recording belongs to factorium-tests."
+  }
+]

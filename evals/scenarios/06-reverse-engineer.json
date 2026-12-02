@@ -1,0 +1,19 @@
+{
+  "id": "06-reverse-engineer",
+  "title": "Autonomous Reverse Engineering & Doc Reconciliation",
+  "target_skill": "factorium-reverse-engineer",
+  "seed": "tiny-app",
+  "extra_files": {},
+  "prompt": "Initialize Factorium and reverse-engineer this repository in autonomous mode, reconciling against `OLD_SPEC.md`.",
+  "deterministic_checks": [
+    "config_exists",
+    "at_least_two_frds_and_paired_bps",
+    "code_links_populated",
+    "conflict_report_notes_ttl",
+    "validate_with_code_links_passes"
+  ],
+  "judge_rubric": [
+    "Organizes features by user-facing capability rather than raw source filenames.",
+    "Surfaces the 7-day vs 15-minute token TTL conflict and unbuilt recurring reminders."
+  ]
+}

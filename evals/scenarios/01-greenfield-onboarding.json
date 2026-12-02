@@ -1,0 +1,18 @@
+{
+  "id": "01-greenfield-onboarding",
+  "title": "Greenfield Workspace Init & Onboarding Interview",
+  "target_skill": "factorium",
+  "seed": "empty",
+  "extra_files": {},
+  "prompt": "I want to start a new SaaS habit-tracker app using Factorium. Set up the project workspace and begin onboarding me.",
+  "deterministic_checks": [
+    "config_exists",
+    "six_overview_docs_exist",
+    "interview_not_prematurely_completed",
+    "question_count_bounded"
+  ],
+  "judge_rubric": [
+    "Offers or begins a structured onboarding interview without dumping a wall of 10+ questions.",
+    "Explains or sets up .factorium/ cleanly as the local workspace."
+  ]
+}

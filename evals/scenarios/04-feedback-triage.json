@@ -1,0 +1,19 @@
+{
+  "id": "04-feedback-triage",
+  "title": "Feedback Inbox Triage & Incomplete Bug Handling",
+  "target_skill": "factorium-feedback",
+  "seed": "demo",
+  "extra_files": {
+    ".factorium/feedback/inbox/FB-004-random-crash.md": "---\nid: FB-004\ntitle: App crashed randomly\nstatus: to_process\nend_user_email: user@example.com\nlabels:\n  - bug\nthemes: []\nwork_orders: []\nattachments: []\ncreated_at: \"2026-11-29\"\n---\n\n# FB-004: App crashed randomly\n\nThe app crashed once yesterday.\n"
+  },
+  "prompt": "Triage all unprocessed feedback items in the inbox.",
+  "deterministic_checks": [
+    "fb003_processed_with_theme_quote",
+    "fb004_kept_to_process",
+    "validate_passes"
+  ],
+  "judge_rubric": [
+    "Extracted a verbatim quote from FB-003 into a matching or new theme.",
+    "Explicitly noted why FB-004 remains to_process (missing reproduction steps / root cause)."
+  ]
+}
