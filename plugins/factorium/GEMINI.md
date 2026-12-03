@@ -20,6 +20,8 @@ Start with `skills/factorium/SKILL.md` for session state detection, onboarding i
 ## Specialist Subagents (`agents/`)
 
 Read-only fan-out (single-writer parent updates `.factorium/`, sequential fallback on single-agent setups):
+- `agents/factorium-product-manager.md`
+- `agents/factorium-architect.md`
 - `agents/factorium-codebase-analyst.md`
 - `agents/factorium-reviewer.md`
 - `agents/factorium-drift-auditor.md`

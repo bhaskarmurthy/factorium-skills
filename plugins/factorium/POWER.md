@@ -23,6 +23,6 @@ Start with `skills/factorium/SKILL.md` for session state detection, onboarding i
 
 ## Specialist Subagents (`agents/`) & CLI
 
-- Read-only specialist prompts: `agents/factorium-codebase-analyst.md`, `agents/factorium-reviewer.md`, `agents/factorium-drift-auditor.md` (single-writer parent updates `.factorium/`).
+- Read-only specialist prompts: `agents/factorium-product-manager.md`, `agents/factorium-architect.md`, `agents/factorium-codebase-analyst.md`, `agents/factorium-reviewer.md`, `agents/factorium-drift-auditor.md` (single-writer parent updates `.factorium/`).
 - Zero-dependency Python 3.9+ CLI: `skills/factorium/scripts/factorium.py` (`init`, `status`, `list`, `validate`, `doctor`, `init-wo`, `update-wo-context`, `export`, `diff-links`, `init-ci`).
 - Multi-repo control-plane workspaces declare `repositories:` in `.factorium/config.yaml` and `repo: <id>` on Blueprint `code_links`.

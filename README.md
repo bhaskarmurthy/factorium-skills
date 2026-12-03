@@ -99,7 +99,7 @@ Copy the 10 skills into your harness's skills directory:
 
 ### Option 3: Plugin Marketplaces
 
-Installing as a Plugin registers **both** the skills and the 3 read-only specialist subagents ([`plugins/factorium/agents/`](plugins/factorium/agents)):
+Installing as a Plugin registers **both** the skills and the 5 read-only specialist subagents ([`plugins/factorium/agents/`](plugins/factorium/agents)):
 - Claude Code: [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)
 - OpenAI Codex / Agents: [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)
 - Cursor: [`.cursor-plugin/marketplace.json`](.cursor-plugin/marketplace.json)
@@ -121,7 +121,7 @@ The Pi extension automatically displays a `.factorium/` status badge on session 
 
 ### Option 5: Google Antigravity
 
-Load Factorium as a toggleable Antigravity plugin (skills + 3 specialist subagents via [`plugins/factorium/plugin.json`](plugins/factorium/plugin.json)) using either approach:
+Load Factorium as a toggleable Antigravity plugin (skills + 5 specialist subagents via [`plugins/factorium/plugin.json`](plugins/factorium/plugin.json)) using either approach:
 
 - **Global live-dev with UI toggle (zero copying):** Point `~/.gemini/config/plugins.json` at your local checkout:
   ```json
@@ -242,10 +242,12 @@ Key design principles under the hood:
 | [`factorium-reverse-engineer`](plugins/factorium/skills/factorium-reverse-engineer/SKILL.md) | Cooperative or Autonomous 5-stage reverse engineering from an existing codebase into `.factorium/` |
 | [`factorium-drift`](plugins/factorium/skills/factorium-drift/SKILL.md) | Report-only Code Drift (`git diff` vs `code_links`), Req↔BP Sync, Cross-BP Reference Check, Architecture Standards Review |
 
-### 3 Read-Only Specialist Subagents ([`plugins/factorium/agents/`](plugins/factorium/agents/))
+### 5 Read-Only Specialist Subagents ([`plugins/factorium/agents/`](plugins/factorium/agents/))
 
 | Agent | Role |
 |---|---|
+| [`factorium-product-manager`](plugins/factorium/agents/factorium-product-manager.md) | Product spec shaping (scope posture, non-goals, user journeys, MVP wedge) & pre-Blueprint FRD readiness review (`factorium-requirements`) |
+| [`factorium-architect`](plugins/factorium/agents/factorium-architect.md) | Tech spec shaping (Option A vs. B, `#Component`/`model` boundaries, ADRs) & pre-Work-Order Blueprint review (`factorium-blueprints`) |
 | [`factorium-codebase-analyst`](plugins/factorium/agents/factorium-codebase-analyst.md) | Scoped subsystem analysis with `file:line` citations & confidence (`factorium-reverse-engineer`, `factorium-execute`) |
 | [`factorium-reviewer`](plugins/factorium/agents/factorium-reviewer.md) | Unbiased 6-dimension code review & Requirements/Blueprint spec audits (`factorium-execute`, `factorium-requirements`) |
 | [`factorium-drift-auditor`](plugins/factorium/agents/factorium-drift-auditor.md) | Scoped Code Drift, Req↔BP Sync, Cross-BP Ref, and Architecture Standards checks (`factorium-drift`) |
@@ -263,7 +265,7 @@ factorium-skills/
 ├── .cursor-plugin/marketplace.json    # Cursor marketplace manifest
 ├── plugins/factorium/                 # Core Factorium plugin bundle
 │   ├── plugin.json                    # Antigravity native plugin manifest
-│   ├── agents/                        # 3 read-only specialist subagent definitions
+│   ├── agents/                        # 5 read-only specialist subagent definitions
 │   ├── extensions/factorium.ts        # Zero-dependency Pi extension (/factorium-* commands & status)
 │   ├── skills/                        # 10 modular AgentSkills (SKILL.md + references/ + templates/ + scripts/)
 │   ├── GEMINI.md & gemini-extension.json

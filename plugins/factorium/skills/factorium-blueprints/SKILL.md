@@ -31,3 +31,8 @@ Blueprints define **how** the system is structured and behaves to satisfy Requir
 4. Connect components with 2–4 sentence **relationship paragraphs** stating direction, data flow, and *why*.
 5. Record non-obvious trade-offs as `### ADR-NNN: Title` (**Context**, **Decision**, **Consequences**).
 6. Populate `code_links:` in YAML frontmatter (`path`, `lines`, `note`) once code exists, and run `python3 ../factorium/scripts/factorium.py validate`.
+
+## Tech Spec Shaping & Review (`factorium-architect`)
+
+- **Before authoring complex Blueprints:** Delegate a read-only shaping pass to `factorium-architect` (per [../factorium/references/subagent-delegation.md](../factorium/references/subagent-delegation.md)) to compare architectural options, `#Component` / `model` boundaries, and ADR candidates before writing.
+- **Before extracting Work Orders:** Run `factorium-architect` on the target Blueprint(s) to stress-test `AC-*` coverage, failure modes, idempotency, security boundaries, and buildability until **`SPEC_READY`**.

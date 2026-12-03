@@ -4,5 +4,5 @@ This plugin bundles 10 modular AgentSkills and a zero-dependency Python 3 CLI (`
 
 - **Entry Skill:** `skills/factorium/SKILL.md`
 - **Modular Skills:** `factorium-requirements`, `factorium-blueprints`, `factorium-work-orders`, `factorium-execute`, `factorium-tests`, `factorium-feedback`, `factorium-knowledge-base`, `factorium-reverse-engineer`, `factorium-drift`
-- **Specialist Subagents (Read-Only Fan-Out, Single-Writer Parent):** `agents/factorium-codebase-analyst.md`, `agents/factorium-reviewer.md`, `agents/factorium-drift-auditor.md`
+- **Specialist Subagents (Read-Only Fan-Out, Single-Writer Parent):** `agents/factorium-product-manager.md`, `agents/factorium-architect.md`, `agents/factorium-codebase-analyst.md`, `agents/factorium-reviewer.md`, `agents/factorium-drift-auditor.md`
 - **Zero Hosting / Zero MCP:** All state lives in git-tracked Markdown + YAML files under `.factorium/`.

@@ -13,11 +13,12 @@ Factorium supports parallel specialist subagents across harnesses while keeping 
 | Parent Skill | Phase / Stage | Specialist Subagent | Parallelism |
 |---|---|---|---|
 | `factorium-reverse-engineer` | Stage 2 (Code Analysis) | `factorium-codebase-analyst` | 1 per area/subsystem (up to ~5–10) |
+| `factorium-blueprints` | Design shaping & pre-WO spec review | `factorium-architect` | 1 per Container/Feature Blueprint |
 | `factorium-execute` | Phase 1 (Explore analogous code) | `factorium-codebase-analyst` | 1 per subsystem if needed |
 | `factorium-execute` | Phase 2 (Pre-code Plan-Checker gate) | `factorium-reviewer` | 1 per `implementation-plan.md` |
 | `factorium-execute` | Phase 3 (6-dimension review) | `factorium-reviewer` | 1 per changed-path bucket |
 | `factorium-drift` | Any of the 4 audit modes | `factorium-drift-auditor` | 1 per mode or changed subsystem |
-| `factorium-requirements` | Review & Quality Check | `factorium-reviewer` | 1 per FRD/domain batch |
+| `factorium-requirements` | Pre-FRD shaping & FRD readiness review | `factorium-product-manager` | 1 per FRD/domain batch |
 
 ## Cross-Harness Portability & Single-Agent Fallback
 
@@ -28,4 +29,4 @@ Factorium supports parallel specialist subagents across harnesses while keeping 
 ## Model-Tier Guidance
 
 - **Fast / light tiers:** Suitable for scoped read-only exploration (`factorium-codebase-analyst`).
-- **Strong / inherited tiers:** Recommended for unbiased final verdicts (`factorium-reviewer`), drift/standards judgment (`factorium-drift-auditor`), and parent synthesis.
+- **Strong / inherited tiers:** Recommended for product shaping (`factorium-product-manager`), architectural shaping (`factorium-architect`), unbiased final verdicts (`factorium-reviewer`), drift/standards judgment (`factorium-drift-auditor`), and parent synthesis.

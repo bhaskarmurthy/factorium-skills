@@ -17,5 +17,5 @@ Run this lightweight challenge **before** locking new `REQ-*` items or pivoting 
 
 ## Output & Delegation
 
-- Optionally delegate an independent critique pass to `factorium-reviewer` (read-only).
+- Optionally delegate an independent shaping/critique pass to `factorium-product-manager` (read-only).
 - Summarize **Scope Decisions** and **Challenge Notes** with the user, confirm, and then author the FRD (`REQ-*` / `AC-*`).

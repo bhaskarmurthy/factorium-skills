@@ -26,10 +26,10 @@ Maintain the 6 strategic documents: `01-business-problem.md`, `02-current-state.
 - Use stable IDs: `REQ-[PREFIX]-NNN` and atomic criteria `AC-[PREFIX]-NNN.N`.
 
 ### 3. Review & Quality Check
-Audit documents for **Ambiguous**, **Conflict**, **Missing**, or **Duplicate** issues against the rubric in [references/writing-rules.md](references/writing-rules.md) (delegate to `factorium-reviewer` per [../factorium/references/subagent-delegation.md](../factorium/references/subagent-delegation.md) when supported, or run an isolated pass). Surface findings in `.factorium/reviews/` or inline review notes rather than silently inventing product decisions.
+Audit documents for **Ambiguous**, **Conflict**, **Missing**, or **Duplicate** issues and pre-Blueprint FRD readiness against [references/writing-rules.md](references/writing-rules.md) (delegate to `factorium-product-manager` per [../factorium/references/subagent-delegation.md](../factorium/references/subagent-delegation.md) when supported, or run an isolated pass). Surface findings in `.factorium/reviews/` or inline review notes rather than silently inventing product decisions.
 
 ### 4. Split / Merge / Nest
 Apply the Split/Merge/Nest rules in [references/writing-rules.md](references/writing-rules.md), updating paired Feature Blueprints and Work Order `requirements:` links, then run `python3 ../factorium/scripts/factorium.py validate`.
 
 ### 5. Scope & Design Challenge
-Before locking new `REQ-*`s or when asked to challenge/critique scope or UX flow, run the 4-check lens in [references/scope-and-design-challenge.md](references/scope-and-design-challenge.md) (Hold/Reduce/Expand, non-goals, empty/error states) and confirm decisions before authoring the FRD.
+Before locking new `REQ-*`s or when asked to challenge/critique scope or UX flow, run the 4-check lens in [references/scope-and-design-challenge.md](references/scope-and-design-challenge.md) (optionally delegating to `factorium-product-manager` for Hold/Reduce/Expand, non-goals, and empty/error states) and confirm decisions before authoring the FRD.

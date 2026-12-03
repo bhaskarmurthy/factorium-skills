@@ -239,7 +239,7 @@ class TestRepoAndManifestIntegrity(unittest.TestCase):
         plugin_root = REPO_ROOT / "plugins" / "factorium"
         agents_dir = plugin_root / "agents"
         agent_files = sorted(agents_dir.glob("*.md"))
-        self.assertEqual(len(agent_files), 3)
+        self.assertEqual(len(agent_files), 5)
         for af in agent_files:
             fm, _, err = factorium.split_frontmatter(af.read_text(encoding="utf-8"))
             self.assertIsNone(err, f"{af}: {err}")
@@ -251,7 +251,7 @@ class TestRepoAndManifestIntegrity(unittest.TestCase):
                 self.assertNotIn(forbidden, fm.get("tools"))
 
         claude_manifest = json.loads((plugin_root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(claude_manifest.get("agents", [])), 3)
+        self.assertEqual(len(claude_manifest.get("agents", [])), 5)
         for rel in claude_manifest["agents"]:
             self.assertTrue((plugin_root / rel).is_file(), f"Missing agent ref in claude plugin.json: {rel}")
 
