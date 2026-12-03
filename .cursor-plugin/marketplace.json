@@ -18,6 +18,7 @@
         "./skills/factorium-blueprints",
         "./skills/factorium-work-orders",
         "./skills/factorium-execute",
+        "./skills/factorium-tests",
         "./skills/factorium-feedback",
         "./skills/factorium-knowledge-base",
         "./skills/factorium-reverse-engineer",

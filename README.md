@@ -57,10 +57,10 @@ A **local-first, zero-dependency, multi-harness** AgentSkills plugin pack that t
 Works across Claude Code, Codex, Cursor, Antigravity, Pi, and OpenCode:
 
 ```bash
-# Preview all 9 skills before installing
+# Preview all 10 skills before installing
 npx skills add bhaskarmurthy/factorium-skills --list
 
-# Install all 9 skills into the current project (recommended)
+# Install all 10 skills into the current project (recommended)
 npx skills add bhaskarmurthy/factorium-skills --all
 
 # Or install globally across all projects
@@ -68,7 +68,7 @@ npx skills add bhaskarmurthy/factorium-skills --all -g
 ```
 
 > [!NOTE]
-> Install all 9 skills together (`--all`) because the 8 module skills reference the shared CLI (`../factorium/scripts/factorium.py`) and subagent guide (`../factorium/references/subagent-delegation.md`) as siblings. `npx skills add` installs the 9 skills only (with automatic sequential fallback when subagents aren't registered).
+> Install all 10 skills together (`--all`) because the 9 module skills reference the shared CLI (`../factorium/scripts/factorium.py`) and subagent guide (`../factorium/references/subagent-delegation.md`) as siblings. `npx skills add` installs the 10 skills only (with automatic sequential fallback when subagents aren't registered).
 
 ### Option 2: Clone the Repo & Install Manually
 
@@ -77,7 +77,7 @@ git clone https://github.com/bhaskarmurthy/factorium-skills.git
 cd factorium-skills
 ```
 
-Copy the 9 skills into your harness's skills directory:
+Copy the 10 skills into your harness's skills directory:
 
 - **Global (multi-harness `.agents` convention):**
   ```bash

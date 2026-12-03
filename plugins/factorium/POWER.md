@@ -15,6 +15,7 @@ Start with `skills/factorium/SKILL.md` for session state detection, onboarding i
 - `factorium-blueprints`: C4 Container, Component, and Feature Blueprints, ADRs, `code_links`
 - `factorium-work-orders`: Work Order extraction, `phases.yaml`, duplication checks, Mission/dependency rules
 - `factorium-execute`: 3-phase execution harness (`checklist.md`, `context.md`, `implementation-plan.md`, `review-log.md`)
+- `factorium-tests`: Executable Test Cases (`TC-*`), `test_links` to real test files, `AC-*` coverage validation, `diff-links` impacted tests
 - `factorium-feedback`: Feedback Inbox (`FB-*`), triage, Themes (`THM-*`), Theme → Work Order
 - `factorium-knowledge-base`: Meeting transcripts, research, release notes, topics, Architecture Standards
 - `factorium-reverse-engineer`: 5-stage Cooperative/Autonomous brownfield reverse engineering

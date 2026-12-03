@@ -199,6 +199,15 @@ class TestRepoAndManifestIntegrity(unittest.TestCase):
             self.assertTrue(mp.is_file(), f"Missing manifest: {mp}")
             json.loads(mp.read_text(encoding="utf-8"))
 
+        expected_skills = {f"./skills/{p.name}" for p in SKILLS_DIR.iterdir() if p.is_dir()}
+        for mp in (
+            REPO_ROOT / ".claude-plugin" / "marketplace.json",
+            REPO_ROOT / ".agents" / "plugins" / "marketplace.json",
+            REPO_ROOT / ".cursor-plugin" / "marketplace.json",
+        ):
+            data = json.loads(mp.read_text(encoding="utf-8"))
+            self.assertEqual(set(data["plugins"][0]["skills"]), expected_skills, f"Skill mismatch in {mp}")
+
     def test_all_skills_frontmatter_and_links(self) -> None:
         skill_dirs = sorted(p for p in SKILLS_DIR.iterdir() if p.is_dir())
         self.assertEqual(len(skill_dirs), 10)
