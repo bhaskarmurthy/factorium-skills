@@ -18,6 +18,7 @@ A **local-first, zero-dependency, multi-harness** AgentSkills plugin pack that t
 - [Zero-Dependency CLI (`factorium.py`)](#zero-dependency-cli-factoriumpy)
 - [Automated Drift Bot (CI & Git Hooks)](#automated-drift-bot-ci--git-hooks)
 - [Monorepo & Multi-Repo (Unified Control-Plane) Support](#monorepo--multi-repo-unified-control-plane-support)
+- [Optional Tracker-Backed Work Stores (GitHub Issues & Linear)](#optional-tracker-backed-work-stores-github-issues--linear)
 - [Demo Project (`LedgerPulse`)](#demo-project-ledgerpulse)
 - [Testing & Running Evals](#testing--running-evals)
 - [Privacy, Local-First Guarantees & Tips](#privacy-local-first-guarantees--tips)
@@ -394,6 +395,26 @@ repositories:
 - Override local checkout paths anytime via `FACTORIUM_REPO_<UPPER_SNAKE_ID>` (e.g., `FACTORIUM_REPO_BILLING_API=/abs/path/to/billing-api`).
 - Tag Blueprint `code_links` with `repo: <id>` — uncloned repos emit a warning rather than failing `validate --check-code-links`, while unknown repo IDs fail validation.
 - Run `diff-links --repo <id> --repo-path /path/to/repo` or install `init-ci --target github-multirepo` in each service repository.
+
+---
+
+## Optional Tracker-Backed Work Stores (GitHub Issues & Linear)
+
+`provider: local` remains the zero-hosting default. When your team prefers tracking execution in GitHub Issues or Linear while keeping **requirements, blueprints, knowledge base, tests, and PR reviews in git**, configure `stores.work` in `.factorium/config.yaml`:
+
+- **Initialize directly with a tracker:**
+  ```bash
+  python3 plugins/factorium/skills/factorium/scripts/factorium.py init --work-provider github --github-repo owner/name --apply-setup
+  # or
+  python3 plugins/factorium/skills/factorium/scripts/factorium.py init --work-provider linear --linear-team ENG --apply-setup
+  ```
+- **Or migrate an existing `.factorium/` workspace:**
+  ```bash
+  python3 plugins/factorium/skills/factorium/scripts/factorium.py migrate-work --to github --github-repo owner/name --dry-run
+  python3 plugins/factorium/skills/factorium/scripts/factorium.py migrate-work --to linear --linear-team ENG --delete-local --yes
+  ```
+- Work Orders, phases, execution artifacts (checklist, context, plan, immutable review rounds), Feedback, and Themes live in the tracker as the single source of truth using tracker-native IDs (`#123`, `ENG-123`).
+- `validate` checks both local docs and tracker state (use `--strict` in CI to fail if the tracker is unreachable).
 
 ---
 

@@ -11,8 +11,8 @@
    - `.factorium/knowledge-base/` — Research, meeting transcripts, release notes, topic decisions, and architecture standards.
    - `.factorium/requirements/` — *What* and *why* (Product Overview + Feature Requirements Documents with `REQ-*` and `AC-*`).
    - `.factorium/blueprints/` — *How* (C4 Containers, Components, and Feature Blueprints with `component`/`model` blocks and `code_links`).
-   - `.factorium/work-orders/` — Bounded delivery tasks (`WO-NNN`) and execution artifacts under `.factorium/work-orders/execution/WO-NNN/`.
-   - `.factorium/feedback/` — Customer inbox (`FB-NNN`) and grouped themes (`THM-NNN`).
+   - `.factorium/work-orders/` — Bounded delivery tasks (`WO-NNN`) and execution artifacts under `.factorium/work-orders/execution/WO-NNN/` (or in the configured `stores.work.provider` tracker: `#123` / `ENG-123`).
+   - `.factorium/feedback/` — Customer inbox (`FB-NNN`) and grouped themes (`THM-NNN`) (or in the configured tracker).
    - `.factorium/reviews/` — Drift detection and architecture standards review reports.
 3. **Verify writes:** Run `python3 <path-to-factorium.py> validate` after structural edits to keep the knowledge graph consistent.
 4. **Commit discipline:** Only commit, push, or open PRs when explicitly requested by the user or repository workflow.

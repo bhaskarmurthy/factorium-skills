@@ -23,7 +23,8 @@ At the start of every Factorium-related conversation, inspect workspace signals 
 2. **Paused or in-progress flow exists (`onboarding-state.md` or `reverse-engineering-state.md`):**
    - Offer to resume from `## Next Resume Point` — **or** handle whatever new request the user brought immediately. Unfinished onboarding never blocks other work.
 3. **`.factorium/` is active:**
-   - Read `.factorium/AGENT-GUIDE.md` and `.factorium/rules/` for project overrides.
+   - Read `.factorium/AGENT-GUIDE.md`, `.factorium/config.yaml` (`stores.work.provider`, defaulting to `local`), and `.factorium/rules/` for project overrides.
+   - For work-item/execution/feedback operations, load the matching store guide: [references/stores/local.md](references/stores/local.md), [references/stores/github-issues.md](references/stores/github-issues.md), or [references/stores/linear.md](references/stores/linear.md).
    - **No lifecycle gating:** Either Greenfield (e.g., filling missing *why* after reverse engineering, refreshing strategy, or scoping a new vertical) or Brownfield (mapping a newly added subsystem) can be triggered at any time.
 
 ## Routing Table

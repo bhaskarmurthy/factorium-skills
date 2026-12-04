@@ -1,6 +1,6 @@
 # Writing Implementation Plans
 
-Write `.factorium/work-orders/execution/WO-NNN/implementation-plan.md` **before** modifying any product code. Replace all template placeholder italics with concrete, Work-Order-specific details.
+Write the implementation plan (`.factorium/work-orders/execution/WO-NNN/implementation-plan.md` in `local` mode, or `factorium.py work artifact set <ID> plan` in tracker mode) **before** modifying any product code. Replace all template placeholder italics with concrete, Work-Order-specific details.
 
 ## Required Sections
 

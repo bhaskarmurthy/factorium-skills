@@ -27,7 +27,7 @@ Run an isolated review pass against the diff from merge-base to HEAD before mark
 
 ## Recording & Verdicts
 
-- Append a new `## Round N` section to `review-log.md` (never overwrite prior rounds).
+- Append a new `## Round N` section to `review-log.md` locally or record an immutable round comment via `factorium.py work review <ID>` (never overwrite prior rounds).
 - Tag each finding as **Blocking** or **Advisory**, naming the file/area and review dimension.
 - Verdict is either **`APPROVED`** (zero blocking findings) or **`CHANGES_REQUESTED`** (fix blocking findings, then run a fresh review round).
 - If a finding requires a product or policy judgment call, stop looping and ask the user.

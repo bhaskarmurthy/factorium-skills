@@ -44,6 +44,19 @@ blueprint_categories:
   - components
   - features
 interview_status: not_started
+# Optional external Work Store (keep docs in git; store WOs, execution, feedback, themes in tracker):
+# stores:
+#   work:
+#     provider: local   # local | github | linear
+#     github:
+#       repo: owner/name
+#       allow_email_in_issues: false
+#     linear:
+#       team: ENG
+#       phases_as: projects   # projects | cycles
+#     field_map:
+#       status:
+#         in_review: "In Review"
 # Optional for Unified Control-Plane Multi-Repo workspaces:
 # repositories:
 #   - id: web-app

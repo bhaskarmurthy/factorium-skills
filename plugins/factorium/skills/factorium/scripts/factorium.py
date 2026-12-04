@@ -412,6 +412,24 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 SKILL_ROOT = SCRIPT_DIR.parent
 SKILLS_PARENT = SKILL_ROOT.parent
 
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import work_stores  # noqa: E402
+from work_stores import TrackerError  # noqa: E402
+
+
+def _work_store(fdir: Path, cfg: Optional[Dict[str, Any]] = None) -> work_stores.WorkStore:
+    return work_stores.get_work_store(fdir, cfg if cfg is not None else load_config(fdir), sys.modules[__name__])
+
+
+def _rec_label(fdir: Path, rec: Dict[str, Any]) -> str:
+    if rec.get("path"):
+        try:
+            return str(rec["path"].relative_to(fdir))
+        except Exception:
+            return str(rec["path"])
+    return str(rec.get("ref") or rec["fm"].get("id") or "tracker")
+
 
 def utc_now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -479,14 +497,17 @@ def load_markdown_records(folder: Path, recursive: bool = True) -> List[Dict[str
     return records
 
 
-def collect_workspace(fdir: Path) -> Dict[str, Any]:
+def collect_workspace(fdir: Path, *, allow_offline: bool = False) -> Dict[str, Any]:
     cfg = load_config(fdir)
-    phases_path = fdir / "work-orders" / "phases.yaml"
-    phases: List[Dict[str, Any]] = []
-    if phases_path.is_file():
-        pdata = parse_yaml(phases_path.read_text(encoding="utf-8"))
-        if isinstance(pdata, dict) and isinstance(pdata.get("phases"), list):
-            phases = [x for x in pdata["phases"] if isinstance(x, dict)]
+    store = _work_store(fdir, cfg)
+    tracker_skipped: Optional[str] = None
+    try:
+        work = store.load()
+    except TrackerError as exc:
+        if not allow_offline or not store.is_tracker:
+            raise
+        tracker_skipped = str(exc)
+        work = {"work_orders": [], "feedback_items": [], "themes": [], "phases": []}
 
     overview_docs = load_markdown_records(fdir / "requirements" / "overview")
     feature_docs = load_markdown_records(fdir / "requirements" / "features")
@@ -494,25 +515,24 @@ def collect_workspace(fdir: Path) -> Dict[str, Any]:
     bp_components = load_markdown_records(fdir / "blueprints" / "components")
     bp_features = load_markdown_records(fdir / "blueprints" / "features")
     blueprints = bp_containers + bp_components + bp_features
-    work_orders = load_markdown_records(fdir / "work-orders", recursive=False)
-    feedback_items = load_markdown_records(fdir / "feedback" / "inbox", recursive=False)
-    themes = load_markdown_records(fdir / "feedback" / "themes", recursive=False)
     kb_docs = load_markdown_records(fdir / "knowledge-base")
     test_cases = load_markdown_records(fdir / "tests", recursive=False)
     reviews = load_markdown_records(fdir / "reviews", recursive=False)
 
     return {
         "config": cfg,
-        "phases": phases,
+        "work_store": store,
+        "tracker_skipped": tracker_skipped,
+        "phases": work["phases"],
         "overview_docs": overview_docs,
         "feature_docs": feature_docs,
         "blueprints": blueprints,
         "bp_containers": bp_containers,
         "bp_components": bp_components,
         "bp_features": bp_features,
-        "work_orders": work_orders,
-        "feedback_items": feedback_items,
-        "themes": themes,
+        "work_orders": work["work_orders"],
+        "feedback_items": work["feedback_items"],
+        "themes": work["themes"],
         "kb_docs": kb_docs,
         "test_cases": test_cases,
         "reviews": reviews,
@@ -533,12 +553,53 @@ OVERVIEW_STARTERS = [
 ]
 
 
+def _build_work_store_cfg(
+    provider: str,
+    github_repo: Optional[str] = None,
+    linear_team: Optional[str] = None,
+    linear_phases_as: str = "projects",
+    allow_email: bool = False,
+) -> Dict[str, Any]:
+    if provider == "github":
+        if not github_repo or "/" not in github_repo:
+            raise TrackerError("--github-repo owner/name is required when provider is github")
+        return {
+            "provider": "github",
+            "github": {
+                "repo": github_repo.strip(),
+                "allow_email_in_issues": bool(allow_email),
+            },
+        }
+    if provider == "linear":
+        if not linear_team or not linear_team.strip():
+            raise TrackerError("--linear-team KEY is required when provider is linear")
+        return {
+            "provider": "linear",
+            "linear": {
+                "team": linear_team.strip().upper(),
+                "phases_as": linear_phases_as or "projects",
+            },
+        }
+    return {"provider": "local"}
+
+
 def cmd_init(args: argparse.Namespace) -> int:
     fdir = resolve_factorium_dir(args.dir)
     cfg_path = fdir / "config.yaml"
     if cfg_path.exists() and not args.force:
         print(f"Error: {cfg_path} already exists. Use --force to overwrite.", file=sys.stderr)
         return 1
+
+    work_provider = getattr(args, "work_provider", "local") or "local"
+    work_store_cfg: Optional[Dict[str, Any]] = None
+    if work_provider != "local":
+        work_store_cfg = _build_work_store_cfg(
+            work_provider,
+            github_repo=getattr(args, "github_repo", None),
+            linear_team=getattr(args, "linear_team", None),
+            linear_phases_as=getattr(args, "linear_phases_as", "projects") or "projects",
+            allow_email=bool(getattr(args, "allow_email", False)),
+        )
 
     project_name = args.name or fdir.parent.name or "Factorium Project"
     project_slug = slugify(project_name)
@@ -557,13 +618,16 @@ def cmd_init(args: argparse.Namespace) -> int:
         fdir / "blueprints" / "containers",
         fdir / "blueprints" / "components",
         fdir / "blueprints" / "features",
-        fdir / "work-orders" / "execution",
-        fdir / "feedback" / "inbox" / "attachments",
-        fdir / "feedback" / "themes",
         fdir / "tests",
         fdir / "reviews",
         fdir / "rules" / "custom-skills",
     ]
+    if work_provider == "local":
+        dirs.extend([
+            fdir / "work-orders" / "execution",
+            fdir / "feedback" / "inbox" / "attachments",
+            fdir / "feedback" / "themes",
+        ])
     for d in dirs:
         d.mkdir(parents=True, exist_ok=True)
 
@@ -584,8 +648,19 @@ def cmd_init(args: argparse.Namespace) -> int:
         return content
 
     (fdir / "config.yaml").write_text(render_tmpl("config.yaml", ""), encoding="utf-8")
-    (fdir / "work-orders" / "phases.yaml").write_text(render_tmpl("phases.yaml", ""), encoding="utf-8")
-    (fdir / "AGENT-GUIDE.md").write_text(render_tmpl("AGENT-GUIDE.md", ""), encoding="utf-8")
+    if work_store_cfg is not None:
+        cfg_data = load_config(fdir)
+        cfg_data["stores"] = {"work": work_store_cfg}
+        save_config(fdir, cfg_data)
+
+    if work_provider == "local":
+        (fdir / "work-orders" / "phases.yaml").write_text(render_tmpl("phases.yaml", ""), encoding="utf-8")
+
+    agent_guide = render_tmpl("AGENT-GUIDE.md", "")
+    if work_provider != "local":
+        target_desc = work_store_cfg["github"]["repo"] if work_provider == "github" else work_store_cfg["linear"]["team"]
+        agent_guide += f"\n## Active Work Store\n\n- **Work Orders, Execution Artifacts, Feedback & Themes:** `{work_provider}` (`{target_desc}`)\n"
+    (fdir / "AGENT-GUIDE.md").write_text(agent_guide, encoding="utf-8")
     (fdir / "README.md").write_text(render_tmpl("README.md", ""), encoding="utf-8")
 
     (fdir / "rules" / "README.md").write_text(
@@ -605,7 +680,15 @@ def cmd_init(args: argparse.Namespace) -> int:
                 encoding="utf-8",
             )
 
-    print(f"Initialized .factorium workspace at {fdir}")
+    print(f"Initialized .factorium workspace at {fdir} (work_provider={work_provider})")
+    if work_provider != "local":
+        if getattr(args, "apply_setup", False):
+            store = _work_store(fdir)
+            applied = store.apply_setup()
+            for item in applied:
+                print(f"  setup: {item}")
+        else:
+            print("Next: run `factorium.py work setup --apply` to create tracker labels/states if needed.")
     return 0
 
 
@@ -634,6 +717,17 @@ def _max_num_from_files(folder: Path, prefix: str) -> int:
 def cmd_next_id(args: argparse.Namespace) -> int:
     fdir = resolve_factorium_dir(args.dir)
     kind = args.kind.upper()
+
+    if kind in ("WO", "FB", "THM"):
+        cfg = load_config(fdir)
+        prov = work_stores.provider_of(cfg)
+        if prov != "local":
+            print(
+                f"Error: Work Orders, Feedback, and Themes are stored in '{prov}' which assigns native IDs. "
+                "Use 'factorium.py work create ...' instead of next-id.",
+                file=sys.stderr,
+            )
+            return 1
 
     if kind in ("WO", "FB", "THM", "TC"):
         cfg = load_config(fdir)
@@ -799,8 +893,9 @@ def compute_missions(ws: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 def cmd_status(args: argparse.Namespace) -> int:
     fdir = resolve_factorium_dir(args.dir)
-    ws = collect_workspace(fdir)
+    ws = collect_workspace(fdir, allow_offline=True)
     cfg = ws["config"]
+    store = ws["work_store"]
     proj = cfg.get("project") or {}
 
     req_count = 0
@@ -880,6 +975,11 @@ def cmd_status(args: argparse.Namespace) -> int:
             "features": len(ws["bp_features"]),
             "total": len(ws["blueprints"]),
         },
+        "work_store": {
+            "provider": store.provider,
+            "target": store.describe(),
+            "skipped": ws["tracker_skipped"],
+        },
         "work_orders": {
             "total": len(ws["work_orders"]),
             "by_status": wo_by_status,
@@ -909,6 +1009,9 @@ def cmd_status(args: argparse.Namespace) -> int:
         return 0
 
     print(f"Project: {summary['project']} ({summary['slug']})")
+    print(f"Work Store: {store.describe()}")
+    if ws["tracker_skipped"]:
+        print(f"WARN: tracker unreachable ({ws['tracker_skipped']})")
     print(f"Flows: greenfield={gf_flow['status']} | brownfield={bf_flow['status']}")
     print(f"Requirements: {summary['requirements']['overview_docs']} overview, {summary['requirements']['feature_docs']} feature docs ({req_count} REQ-* items)")
     print(f"Blueprints: {summary['blueprints']['total']} total ({summary['blueprints']['containers']} containers, {summary['blueprints']['components']} components, {summary['blueprints']['features']} features)")
@@ -966,7 +1069,7 @@ def cmd_list(args: argparse.Namespace) -> int:
                 continue
             if args.label and args.label not in (fm.get("labels") or []):
                 continue
-            rows.append({"id": fm.get("id"), "status": fm.get("status"), "end_user": fm.get("end_user_email") or "", "themes": ",".join(fm.get("themes") or []), "title": fm.get("title")})
+            rows.append({"id": fm.get("id"), "status": fm.get("status"), "end_user": fm.get("end_user_email") or fm.get("end_user_ref") or "", "themes": ",".join(fm.get("themes") or []), "title": fm.get("title")})
     elif mod == "themes":
         for d in ws["themes"]:
             fm = d["fm"]
@@ -1088,17 +1191,24 @@ def _check_repo_links(
                     )
 
 
-def validate_workspace(fdir: Path, check_code_links: bool = False) -> Tuple[List[str], List[str]]:
+def validate_workspace(fdir: Path, check_code_links: bool = False, strict: bool = False) -> Tuple[List[str], List[str]]:
     errors: List[str] = []
     warnings: List[str] = []
 
     try:
-        ws = collect_workspace(fdir)
+        ws = collect_workspace(fdir, allow_offline=True)
     except Exception as exc:
         return [str(exc)], []
 
     cfg = ws["config"]
-    valid_statuses = set(valid_statuses_from_config(cfg))
+    store = ws["work_store"]
+    tracker_skipped = ws["tracker_skipped"]
+    if tracker_skipped:
+        if strict:
+            errors.append(f"Tracker unreachable (--strict): {tracker_skipped}")
+        else:
+            warnings.append(f"Tracker checks SKIPPED ({tracker_skipped})")
+    valid_statuses = set(store.valid_wo_statuses())
 
     valid_flow_statuses = {"not_started", "in_progress", "paused", "completed"}
     for state_name in ("onboarding-state.md", "reverse-engineering-state.md"):
@@ -1123,9 +1233,9 @@ def validate_workspace(fdir: Path, check_code_links: bool = False) -> Tuple[List
         + (ws.get("test_cases") or [])
     )
 
-    seen_ids: Dict[str, Path] = {}
+    seen_ids: Dict[str, str] = {}
     for d in all_docs:
-        rel = d["path"].relative_to(fdir)
+        rel = _rec_label(fdir, d)
         if d["fm_error"]:
             errors.append(f"{rel}: {d['fm_error']}")
             continue
@@ -1136,9 +1246,9 @@ def validate_workspace(fdir: Path, check_code_links: bool = False) -> Tuple[List
         if not eid:
             errors.append(f"{rel}: Missing frontmatter 'id'")
         elif eid in seen_ids:
-            errors.append(f"{rel}: Duplicate id '{eid}' (already defined in {seen_ids[eid].relative_to(fdir)})")
+            errors.append(f"{rel}: Duplicate id '{eid}' (already defined in {seen_ids[eid]})")
         else:
-            seen_ids[str(eid)] = d["path"]
+            seen_ids[str(eid)] = rel
 
     frd_by_id = {str(d["fm"].get("id")): d for d in ws["feature_docs"] if d["fm"].get("id")}
     bp_by_id = {str(d["fm"].get("id")): d for d in ws["blueprints"] if d["fm"].get("id")}
@@ -1203,7 +1313,7 @@ def validate_workspace(fdir: Path, check_code_links: bool = False) -> Tuple[List
     required_wo_sections = ("## Summary", "## In Scope", "## Out of Scope", "## Related Requirements", "## Relevant Blueprint References")
     for wo_id, d in wo_by_id.items():
         fm = d["fm"]
-        rel = d["path"].relative_to(fdir)
+        rel = _rec_label(fdir, d)
         st = fm.get("status")
         if st not in valid_statuses:
             errors.append(f"{rel} ({wo_id}): Invalid status '{st}'")
@@ -1239,16 +1349,27 @@ def validate_workspace(fdir: Path, check_code_links: bool = False) -> Tuple[List
 
         # Execution gate check
         if st in ("in_review", "completed"):
-            exec_dir = fdir / "work-orders" / "execution" / wo_id
-            chk = exec_dir / "checklist.md"
-            rlog = exec_dir / "review-log.md"
-            if chk.is_file():
-                unchecked = re.findall(r"^\s*-\s+\[\s\]\s+.+$", chk.read_text(encoding="utf-8"), flags=re.MULTILINE)
-                if unchecked:
-                    errors.append(f"{rel} ({wo_id}): Status is '{st}' but execution checklist has {len(unchecked)} unchecked item(s)")
-            if rlog.is_file():
-                if "APPROVED" not in rlog.read_text(encoding="utf-8"):
-                    errors.append(f"{rel} ({wo_id}): Status is '{st}' but review-log.md does not contain APPROVED verdict")
+            if not store.is_tracker:
+                exec_dir = fdir / "work-orders" / "execution" / wo_id
+                chk = exec_dir / "checklist.md"
+                rlog = exec_dir / "review-log.md"
+                if chk.is_file():
+                    unchecked = re.findall(r"^\s*-\s+\[\s\]\s+.+$", chk.read_text(encoding="utf-8"), flags=re.MULTILINE)
+                    if unchecked:
+                        errors.append(f"{rel} ({wo_id}): Status is '{st}' but execution checklist has {len(unchecked)} unchecked item(s)")
+                if rlog.is_file():
+                    if "APPROVED" not in rlog.read_text(encoding="utf-8"):
+                        errors.append(f"{rel} ({wo_id}): Status is '{st}' but review-log.md does not contain APPROVED verdict")
+            else:
+                chk_text = store.get_artifact(wo_id, "checklist")
+                reviews = store.list_reviews(wo_id)
+                if chk_text is not None:
+                    unchecked = re.findall(r"^\s*-\s+\[\s\]\s+.+$", chk_text, flags=re.MULTILINE)
+                    if unchecked:
+                        errors.append(f"{rel} ({wo_id}): Status is '{st}' but execution checklist has {len(unchecked)} unchecked item(s)")
+                if store.has_execution(wo_id) or chk_text is not None or reviews:
+                    if not reviews or (work_stores.review_verdict(reviews[-1]) != "APPROVED" and "APPROVED" not in reviews[-1]):
+                        errors.append(f"{rel} ({wo_id}): Status is '{st}' but no APPROVED review comment found")
 
     # Cycle detection on blocked_by and parent
     def check_cycle(field: str) -> None:
@@ -1285,7 +1406,7 @@ def validate_workspace(fdir: Path, check_code_links: bool = False) -> Tuple[List
     # Feedback & Theme checks
     for fb_id, d in fb_by_id.items():
         fm = d["fm"]
-        rel = d["path"].relative_to(fdir)
+        rel = _rec_label(fdir, d)
         if fm.get("status") not in VALID_FB_STATUSES:
             errors.append(f"{rel} ({fb_id}): Invalid feedback status '{fm.get('status')}'")
         for thm in fm.get("themes") or []:
@@ -1297,7 +1418,7 @@ def validate_workspace(fdir: Path, check_code_links: bool = False) -> Tuple[List
 
     for thm_id, d in thm_by_id.items():
         fm = d["fm"]
-        rel = d["path"].relative_to(fdir)
+        rel = _rec_label(fdir, d)
         if fm.get("status") not in VALID_THEME_STATUSES:
             errors.append(f"{rel} ({thm_id}): Invalid theme status '{fm.get('status')}'")
         if fm.get("type") not in VALID_THEME_TYPES:
@@ -1335,7 +1456,7 @@ def validate_workspace(fdir: Path, check_code_links: bool = False) -> Tuple[List
             if b not in bp_by_id:
                 errors.append(f"{rel} ({tc_id}): Unknown blueprint reference '{b}'")
         for wid in fm.get("work_orders") or []:
-            if wid not in wo_by_id:
+            if not tracker_skipped and wid not in wo_by_id:
                 errors.append(f"{rel} ({tc_id}): Unknown work_order reference '{wid}'")
         if check_code_links:
             _check_repo_links(rel, tc_id, "test_link", fm.get("test_links"), repo_root, repos, errors, warnings)
@@ -1345,12 +1466,34 @@ def validate_workspace(fdir: Path, check_code_links: bool = False) -> Tuple[List
         if uncovered_acs:
             warnings.append(f"tests/: Uncovered active acceptance criteria: {', '.join(uncovered_acs)}")
 
+    # Tracker doc-mention check
+    if store.is_tracker and not tracker_skipped:
+        all_tracker_ids = set(wo_by_id) | set(fb_by_id) | set(thm_by_id)
+        doc_groups = ws["overview_docs"] + ws["feature_docs"] + ws["blueprints"] + ws["kb_docs"] + (ws.get("test_cases") or [])
+        for d in doc_groups:
+            rel = _rec_label(fdir, d)
+            cleaned = re.sub(r"```.*?```", "", d["body"], flags=re.S)
+            if store.provider == "github":
+                for m in re.findall(r"(?<![A-Za-z0-9_])@#(\d+)\b", cleaned):
+                    ref = f"#{m}"
+                    if ref not in all_tracker_ids:
+                        errors.append(f"{rel}: Unknown tracker mention '@{ref}'")
+            elif store.provider == "linear":
+                pat = rf"(?<![A-Za-z0-9_])@({re.escape(store.team_key)}-\d+)\b"
+                for m in re.findall(pat, cleaned):
+                    if m not in all_tracker_ids:
+                        errors.append(f"{rel}: Unknown tracker mention '@{m}'")
+
     return errors, warnings
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
     fdir = resolve_factorium_dir(args.dir)
-    errors, warnings = validate_workspace(fdir, check_code_links=args.check_code_links)
+    errors, warnings = validate_workspace(
+        fdir,
+        check_code_links=args.check_code_links,
+        strict=bool(getattr(args, "strict", False)),
+    )
     if args.json:
         print(json.dumps({"valid": len(errors) == 0, "errors": errors, "warnings": warnings}, indent=2))
     else:
@@ -1366,35 +1509,20 @@ def cmd_validate(args: argparse.Namespace) -> int:
 # Subcommands: init-wo & update-wo-context
 # ---------------------------------------------------------------------------
 
-def _find_wo_title(fdir: Path, wo_id: str) -> str:
-    for d in load_markdown_records(fdir / "work-orders", recursive=False):
-        if d["fm"].get("id") == wo_id:
-            return str(d["fm"].get("title") or wo_id)
+def _find_wo_title(store: work_stores.WorkStore, wo_id: str) -> str:
+    rec = store.get(wo_id)
+    if rec:
+        return str(rec["fm"].get("title") or wo_id)
     return wo_id
 
 
 def cmd_init_wo(args: argparse.Namespace) -> int:
     fdir = resolve_factorium_dir(args.dir)
-    wo_id = args.work_order_id.upper()
-    if not wo_id.startswith("WO-"):
-        wo_id = f"WO-{wo_id}"
-    wo_title = args.title or _find_wo_title(fdir, wo_id)
-    exec_dir = fdir / "work-orders" / "execution" / wo_id
+    store = _work_store(fdir)
+    wo_id = store.normalize_ref(args.work_order_id)
+    wo_title = args.title or _find_wo_title(store, wo_id)
     exec_tmpl_dir = SKILLS_PARENT / "factorium-execute" / "templates"
 
-    files_map = [
-        ("checklist.md", "checklist.md"),
-        ("context.md", "context.md"),
-        ("implementation-plan.md", "implementation-plan.md"),
-        ("review-log.md", "review-log.md"),
-    ]
-
-    for _, out_name in files_map:
-        if (exec_dir / out_name).exists():
-            print(f"Error: {exec_dir / out_name} already exists. Refusing to overwrite.", file=sys.stderr)
-            return 1
-
-    exec_dir.mkdir(parents=True, exist_ok=True)
     now = utc_now_iso()
     subs = {
         "{{WORK_ORDER_LABEL}}": wo_id,
@@ -1404,7 +1532,7 @@ def cmd_init_wo(args: argparse.Namespace) -> int:
         "{{INITIALIZED_AT}}": now,
     }
 
-    for tmpl_name, out_name in files_map:
+    def render_exec_tmpl(tmpl_name: str, out_name: str) -> str:
         tpath = exec_tmpl_dir / tmpl_name
         if tpath.is_file():
             content = tpath.read_text(encoding="utf-8")
@@ -1412,21 +1540,42 @@ def cmd_init_wo(args: argparse.Namespace) -> int:
             content = f"# {out_name}: {wo_id}\n\nInitialized at {now}\n"
         for k, v in subs.items():
             content = content.replace(k, v)
-        (exec_dir / out_name).write_text(content, encoding="utf-8")
+        return content
 
-    print(f"Initialized execution directory: {exec_dir}")
+    if not store.is_tracker:
+        exec_dir = fdir / "work-orders" / "execution" / wo_id
+        files_map = [
+            ("checklist.md", "checklist.md"),
+            ("context.md", "context.md"),
+            ("implementation-plan.md", "implementation-plan.md"),
+            ("review-log.md", "review-log.md"),
+        ]
+        for _, out_name in files_map:
+            if (exec_dir / out_name).exists():
+                print(f"Error: {exec_dir / out_name} already exists. Refusing to overwrite.", file=sys.stderr)
+                return 1
+        exec_dir.mkdir(parents=True, exist_ok=True)
+        for tmpl_name, out_name in files_map:
+            (exec_dir / out_name).write_text(render_exec_tmpl(tmpl_name, out_name), encoding="utf-8")
+        print(f"Initialized execution directory: {exec_dir}")
+        return 0
+
+    if store.has_execution(wo_id):
+        print(f"Error: execution artifacts already exist for {wo_id} ({store.describe()}). Refusing to overwrite.", file=sys.stderr)
+        return 1
+
+    store.put_artifact(wo_id, "checklist", render_exec_tmpl("checklist.md", "checklist.md"))
+    store.put_artifact(wo_id, "context", render_exec_tmpl("context.md", "context.md"))
+    store.put_artifact(wo_id, "plan", render_exec_tmpl("implementation-plan.md", "implementation-plan.md"))
+    print(f"Initialized execution artifacts for {wo_id} ({store.describe()})")
     return 0
 
 
 def cmd_update_wo_context(args: argparse.Namespace) -> int:
     fdir = resolve_factorium_dir(args.dir)
-    wo_id = args.work_order_id.upper()
-    if not wo_id.startswith("WO-"):
-        wo_id = f"WO-{wo_id}"
-    ctx_path = fdir / "work-orders" / "execution" / wo_id / "context.md"
-    ctx_path.parent.mkdir(parents=True, exist_ok=True)
-
-    wo_title = args.title or _find_wo_title(fdir, wo_id)
+    store = _work_store(fdir)
+    wo_id = store.normalize_ref(args.work_order_id)
+    wo_title = args.title or _find_wo_title(store, wo_id)
     now = utc_now_iso()
 
     def fmt_items(items: List[str]) -> List[str]:
@@ -1438,7 +1587,8 @@ def cmd_update_wo_context(args: argparse.Namespace) -> int:
             out.append(f"- {t.strip()} (`{i.strip()}`)")
         return out
 
-    if args.reset or not ctx_path.is_file():
+    existing_text = store.get_artifact(wo_id, "context")
+    if args.reset or existing_text is None:
         lines = [
             f"# Work Order Entity Index: {wo_id}",
             "",
@@ -1469,11 +1619,12 @@ def cmd_update_wo_context(args: argparse.Namespace) -> int:
             f"- Pull Request URL: {args.pr or ''}",
             "",
         ]
-        ctx_path.write_text("\n".join(lines), encoding="utf-8")
-        print(f"Context index written: {ctx_path}")
+        new_text = "\n".join(lines)
+        store.put_artifact(wo_id, "context", new_text)
+        print(f"Context index written: {wo_id} ({store.describe()})")
         return 0
 
-    text = ctx_path.read_text(encoding="utf-8")
+    text = existing_text
     if args.status:
         text = re.sub(r"^\*\*Current Status:\*\*.*$", f"**Current Status:** {args.status}", text, flags=re.MULTILINE)
     if args.branch:
@@ -1513,8 +1664,8 @@ def cmd_update_wo_context(args: argparse.Namespace) -> int:
     text = append_to_section(text, "Requirements", fmt_items(args.requirement or []))
     text = append_to_section(text, "Blueprints", fmt_items(args.blueprint or []))
     text = append_to_section(text, "Referenced Blueprints", fmt_items(args.referenced_blueprint or []))
-    ctx_path.write_text(text, encoding="utf-8")
-    print(f"Context index updated: {ctx_path}")
+    store.put_artifact(wo_id, "context", text)
+    print(f"Context index updated: {wo_id} ({store.describe()})")
     return 0
 
 
@@ -1837,9 +1988,19 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     errors: List[str] = []
     warnings: List[str] = []
     repos_out: List[Dict[str, Any]] = []
+    work_store_info: Dict[str, Any] = {"provider": "local", "target": "local", "access": {"ok": True, "detail": "local files"}, "pending_setup": []}
     if fdir_exists:
-        errors, warnings = validate_workspace(fdir, check_code_links=True)
         cfg = load_config(fdir)
+        store = _work_store(fdir, cfg)
+        access = store.check_access()
+        pending_setup = store.setup_actions() if (store.is_tracker and access["ok"]) else []
+        work_store_info = {
+            "provider": store.provider,
+            "target": store.describe(),
+            "access": access,
+            "pending_setup": pending_setup,
+        }
+        errors, warnings = validate_workspace(fdir, check_code_links=True)
         for rid, info in resolve_repositories(fdir, cfg).items():
             repos_out.append({
                 "id": rid,
@@ -1857,12 +2018,14 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         "in_git_repo": in_git_repo,
         "factorium_dir": str(fdir),
         "factorium_exists": fdir_exists,
+        "work_store": work_store_info,
         "hooks_path": hooks_path or None,
         "ci_workflows": ci_workflows,
         "repositories": repos_out,
         "validation": {"errors": errors, "warnings": warnings},
     }
-    healthy = py_ok and fdir_exists and len(errors) == 0
+    store_ok = work_store_info["access"]["ok"] if work_store_info["provider"] != "local" else True
+    healthy = py_ok and fdir_exists and len(errors) == 0 and store_ok
 
     if args.json:
         print(json.dumps(report, indent=2))
@@ -1872,6 +2035,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     print(f"- Python: {py_ver} ({'OK' if py_ok else 'REQUIRES 3.9+'})")
     print(f"- Git: {'OK' if git_available else 'MISSING'} | Work tree: {'yes' if in_git_repo else 'no'}")
     print(f"- Workspace: {'present' if fdir_exists else 'MISSING'}")
+    print(f"- Work Store: {work_store_info['target']} ({'OK' if work_store_info['access']['ok'] else 'ERROR'}: {work_store_info['access']['detail']})")
+    if work_store_info["pending_setup"]:
+        print(f"- Work Store Setup: {len(work_store_info['pending_setup'])} pending item(s) (run `factorium.py work setup --apply`)")
     print(f"- Validation (--check-code-links): {len(errors)} error(s), {len(warnings)} warning(s)")
     print(f"- Git hooksPath: {hooks_path or 'not set'}")
     print(f"- CI workflows: {', '.join(ci_workflows) or 'none'}")
@@ -1965,6 +2131,400 @@ def cmd_draft_release_notes(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
+# Subcommands: work & migrate-work
+# ---------------------------------------------------------------------------
+
+def _read_text_arg(text_arg: Optional[str], file_arg: Optional[str]) -> str:
+    if file_arg is not None:
+        if file_arg == "-":
+            return sys.stdin.read()
+        return Path(file_arg).read_text(encoding="utf-8")
+    return text_arg or ""
+
+
+def _build_fm_from_args(args: argparse.Namespace, kind: str, *, is_create: bool) -> Dict[str, Any]:
+    fm: Dict[str, Any] = {}
+    if getattr(args, "title", None) is not None:
+        fm["title"] = args.title
+    if getattr(args, "status", None) is not None:
+        fm["status"] = args.status
+    if getattr(args, "priority", None) is not None:
+        fm["priority"] = args.priority
+    if getattr(args, "type", None) is not None:
+        fm["type"] = args.type
+    if getattr(args, "clear_phase", False):
+        fm["phase"] = None
+    elif getattr(args, "phase", None) is not None:
+        p = str(args.phase).strip()
+        fm["phase"] = int(p) if p.isdigit() else p
+    if getattr(args, "assignee", None) is not None:
+        fm["assignee"] = args.assignee
+    if getattr(args, "clear_parent", False):
+        fm["parent"] = None
+    elif getattr(args, "parent", None) is not None:
+        fm["parent"] = args.parent
+    if getattr(args, "clear_blocked_by", False):
+        fm["blocked_by"] = []
+    elif getattr(args, "blocked_by", None) is not None:
+        fm["blocked_by"] = list(args.blocked_by)
+    if getattr(args, "label", None) is not None:
+        fm["labels"] = list(args.label)
+    if getattr(args, "requirement", None) is not None:
+        fm["requirements"] = list(args.requirement)
+    if getattr(args, "blueprint", None) is not None:
+        fm["blueprints"] = list(args.blueprint)
+    if getattr(args, "kb", None) is not None:
+        fm["knowledge_base"] = list(args.kb)
+    if getattr(args, "feedback", None) is not None:
+        if kind == work_stores.KIND_THM:
+            fm["feedback_items"] = list(args.feedback)
+        else:
+            fm["feedback"] = list(args.feedback)
+    if getattr(args, "theme", None) is not None:
+        if kind == work_stores.KIND_FB:
+            fm["themes"] = list(args.theme)
+        else:
+            fm["themes"] = list(args.theme)
+    if getattr(args, "work_order", None) is not None:
+        fm["work_orders"] = list(args.work_order)
+    if getattr(args, "feature_req", None) is not None:
+        fm["feature_req"] = args.feature_req
+    if getattr(args, "end_user", None) is not None:
+        fm["end_user_email"] = args.end_user
+    if is_create:
+        today = today_iso()
+        fm.setdefault("created_at", today)
+        if kind in (work_stores.KIND_WO, work_stores.KIND_THM):
+            fm.setdefault("updated_at", today)
+    return fm
+
+
+def cmd_work_get(args: argparse.Namespace) -> int:
+    fdir = resolve_factorium_dir(args.dir)
+    store = _work_store(fdir)
+    ref = store.normalize_ref(args.id)
+    rec = store.get(ref)
+    if not rec:
+        raise TrackerError(f"Record '{ref}' not found in {store.describe()}")
+    if args.json:
+        print(json.dumps({"id": rec["ref"], "kind": rec["kind"], "url": rec.get("url", ""), "fm": rec["fm"], "body": rec["body"]}, indent=2))
+        return 0
+    print(f"ID: {rec['ref']} ({rec['kind']})")
+    if rec.get("url"):
+        print(f"URL: {rec['url']}")
+    print(f"Title: {rec['fm'].get('title', '')}")
+    print(f"Status: {rec['fm'].get('status', '')}")
+    print("---")
+    print(rec["body"])
+    return 0
+
+
+def cmd_work_create(args: argparse.Namespace) -> int:
+    fdir = resolve_factorium_dir(args.dir)
+    store = _work_store(fdir)
+    kind = work_stores.normalize_kind(args.kind)
+    fm = _build_fm_from_args(args, kind, is_create=True)
+    body = _read_text_arg(args.body, args.body_file)
+    new_id = store.create(kind, fm, body)
+    if args.json:
+        print(json.dumps({"id": new_id, "provider": store.provider}))
+    else:
+        print(new_id)
+    return 0
+
+
+def cmd_work_update(args: argparse.Namespace) -> int:
+    fdir = resolve_factorium_dir(args.dir)
+    store = _work_store(fdir)
+    ref = store.normalize_ref(args.id)
+    rec = store.get(ref)
+    if not rec:
+        raise TrackerError(f"Record '{ref}' not found in {store.describe()}")
+    patch = _build_fm_from_args(args, rec["kind"], is_create=False)
+    body = _read_text_arg(args.body, args.body_file) if (args.body is not None or args.body_file is not None) else None
+    store.update(ref, patch, body=body)
+    if args.json:
+        print(json.dumps({"id": ref, "updated": True}))
+    else:
+        print(f"Updated {ref} ({store.describe()})")
+    return 0
+
+
+def cmd_work_artifact(args: argparse.Namespace) -> int:
+    fdir = resolve_factorium_dir(args.dir)
+    store = _work_store(fdir)
+    ref = store.normalize_ref(args.id)
+    if args.artifact_action == "get":
+        txt = store.get_artifact(ref, args.name)
+        if txt is None:
+            print(f"Error: artifact '{args.name}' not found for {ref}", file=sys.stderr)
+            return 1
+        print(txt, end="" if txt.endswith("\n") else "\n")
+        return 0
+    txt = _read_text_arg(args.text, args.file)
+    store.put_artifact(ref, args.name, txt)
+    print(f"Saved {args.name} for {ref} ({store.describe()})")
+    return 0
+
+
+def cmd_work_review(args: argparse.Namespace) -> int:
+    fdir = resolve_factorium_dir(args.dir)
+    store = _work_store(fdir)
+    ref = store.normalize_ref(args.id)
+    txt = _read_text_arg(args.text, args.file)
+    rnd = store.add_review(ref, txt)
+    print(f"Recorded review round {rnd} for {ref}")
+    return 0
+
+
+def cmd_work_phase(args: argparse.Namespace) -> int:
+    fdir = resolve_factorium_dir(args.dir)
+    store = _work_store(fdir)
+    res = store.upsert_phase(
+        number=int(args.number),
+        title=args.title,
+        goal=args.goal or "",
+        start_date=args.start or "",
+        end_date=args.end or "",
+        status=args.status or "",
+    )
+    print(f"Phase {res} saved ({store.describe()})")
+    return 0
+
+
+def cmd_work_setup(args: argparse.Namespace) -> int:
+    fdir = resolve_factorium_dir(args.dir)
+    store = _work_store(fdir)
+    if args.apply:
+        done = store.apply_setup()
+        if not done:
+            print(f"No setup actions needed for {store.describe()}.")
+        else:
+            for d in done:
+                print(f"Applied: {d}")
+        return 0
+    actions = store.setup_actions()
+    if not actions:
+        print(f"Setup up to date for {store.describe()}.")
+    else:
+        for a in actions:
+            print(f"- {a}")
+    return 0
+
+
+def _rewrite_ids(text: str, id_map: Dict[str, str]) -> str:
+    if not id_map:
+        return text
+    out = text
+    for old_id in sorted(id_map, key=len, reverse=True):
+        new_id = id_map[old_id]
+        out = re.sub(rf"(?<![A-Za-z0-9_-]){re.escape(old_id)}(?![A-Za-z0-9_-])", new_id, out)
+    return out
+
+
+def _split_review_rounds(text: str) -> List[str]:
+    parts = re.split(r"(?=^## Round \d+\b)", text, flags=re.MULTILINE)
+    rounds = [p.strip() for p in parts if re.match(r"^## Round \d+\b", p.strip())]
+    if rounds:
+        return rounds
+    stripped = text.strip()
+    return [stripped] if stripped else []
+
+
+def cmd_migrate_work(args: argparse.Namespace) -> int:
+    fdir = resolve_factorium_dir(args.dir)
+    cfg = load_config(fdir)
+    local = work_stores.LocalWorkStore(fdir, cfg, sys.modules[__name__])
+    ws_local = local.load()
+
+    target_work_cfg = _build_work_store_cfg(
+        args.to,
+        github_repo=args.github_repo,
+        linear_team=args.linear_team,
+        linear_phases_as=args.linear_phases_as or "projects",
+        allow_email=bool(args.allow_email),
+    )
+    target_cfg = dict(cfg)
+    target_cfg["stores"] = {"work": target_work_cfg}
+    target = work_stores.get_work_store(fdir, target_cfg, sys.modules[__name__])
+
+    wos = ws_local["work_orders"]
+    fbs = ws_local["feedback_items"]
+    thms = ws_local["themes"]
+    phases = ws_local["phases"]
+
+    exec_root = fdir / "work-orders" / "execution"
+    exec_count = sum(1 for wo in wos if (exec_root / str(wo["fm"].get("id") or wo["ref"])).is_dir())
+
+    legacy_ids = [str(r["fm"].get("id") or r["ref"]) for r in (wos + fbs + thms)]
+    doc_folders = [fdir / "requirements", fdir / "blueprints", fdir / "knowledge-base", fdir / "reviews", fdir / "tests"]
+    doc_files: List[Path] = []
+    for folder in doc_folders:
+        if folder.is_dir():
+            for fp in sorted(folder.rglob("*.md")):
+                txt = fp.read_text(encoding="utf-8")
+                if any(re.search(rf"(?<![A-Za-z0-9_-]){re.escape(lid)}(?![A-Za-z0-9_-])", txt) for lid in legacy_ids):
+                    doc_files.append(fp)
+
+    if args.dry_run:
+        redacted_count = 0
+        if args.to == "github" and not args.allow_email:
+            redacted_count = sum(1 for fb in fbs if fb["fm"].get("end_user_email"))
+        print(f"Dry run: migrate local -> {target.describe()}")
+        print(f"- Phases: {len(phases)}")
+        print(f"- Feedback items: {len(fbs)} ({redacted_count} email(s) would be redacted to opaque refs)")
+        print(f"- Themes: {len(thms)}")
+        print(f"- Work Orders: {len(wos)} ({exec_count} with execution artifacts)")
+        print(f"- Doc/test files with legacy IDs to rewrite: {len(doc_files)}")
+        return 0
+
+    if args.delete_local and not args.yes:
+        print("Error: --delete-local requires --yes to confirm deleting local work-orders/ and feedback/.", file=sys.stderr)
+        return 1
+
+    target.apply_setup()
+    for ph in phases:
+        target.upsert_phase(
+            number=int(ph.get("number") or 1),
+            title=str(ph.get("title") or f"Phase {ph.get('number')}"),
+            goal=str(ph.get("goal") or ""),
+            start_date=str(ph.get("start_date") or ""),
+            end_date=str(ph.get("end_date") or ""),
+            status=str(ph.get("status") or ""),
+        )
+
+    id_map: Dict[str, str] = {}
+
+    def _create_migrated(kind: str, fm: Dict[str, Any], body: str, old_id: str) -> str:
+        try:
+            return target.create(kind, fm, body)
+        except TrackerError as exc:
+            if "user" in str(exc).lower() and "not found" in str(exc).lower() and fm.get("assignee"):
+                print(f"WARN: {exc}; clearing assignee for {old_id}", file=sys.stderr)
+                fm["assignee"] = ""
+                return target.create(kind, fm, body)
+            raise
+
+    for fb in fbs:
+        old_id = str(fb["fm"].get("id") or fb["ref"])
+        fm = dict(fb["fm"])
+        fm.pop("themes", None)
+        fm.pop("work_orders", None)
+        id_map[old_id] = _create_migrated(work_stores.KIND_FB, fm, fb["body"], old_id)
+
+    for thm in thms:
+        old_id = str(thm["fm"].get("id") or thm["ref"])
+        fm = dict(thm["fm"])
+        fm["feedback_items"] = [id_map.get(str(x), str(x)) for x in (fm.get("feedback_items") or [])]
+        fm["work_orders"] = []
+        id_map[old_id] = _create_migrated(work_stores.KIND_THM, fm, _rewrite_ids(thm["body"], id_map), old_id)
+
+    for wo in wos:
+        old_id = str(wo["fm"].get("id") or wo["ref"])
+        fm = dict(wo["fm"])
+        fm["feedback"] = [id_map.get(str(x), str(x)) for x in (fm.get("feedback") or [])]
+        fm["themes"] = [id_map.get(str(x), str(x)) for x in (fm.get("themes") or [])]
+        fm["parent"] = None
+        fm["blocked_by"] = []
+        id_map[old_id] = _create_migrated(work_stores.KIND_WO, fm, _rewrite_ids(wo["body"], id_map), old_id)
+
+    # Second pass: link cross-references, parent, and blocked_by using populated id_map
+    for fb in fbs:
+        old_id = str(fb["fm"].get("id") or fb["ref"])
+        fm = fb["fm"]
+        new_thms = [id_map.get(str(x), str(x)) for x in (fm.get("themes") or [])]
+        new_wos = [id_map.get(str(x), str(x)) for x in (fm.get("work_orders") or [])]
+        if new_thms or new_wos:
+            target.update(id_map[old_id], {"themes": new_thms, "work_orders": new_wos})
+
+    for thm in thms:
+        old_id = str(thm["fm"].get("id") or thm["ref"])
+        new_wos = [id_map.get(str(x), str(x)) for x in (thm["fm"].get("work_orders") or [])]
+        if new_wos:
+            target.update(id_map[old_id], {"work_orders": new_wos})
+
+    for wo in wos:
+        old_id = str(wo["fm"].get("id") or wo["ref"])
+        fm = wo["fm"]
+        patch: Dict[str, Any] = {}
+        if fm.get("parent"):
+            patch["parent"] = id_map.get(str(fm["parent"]), str(fm["parent"]))
+        if fm.get("blocked_by"):
+            patch["blocked_by"] = [id_map.get(str(x), str(x)) for x in (fm.get("blocked_by") or [])]
+        if patch:
+            target.update(id_map[old_id], patch)
+
+    # Migrate execution artifacts
+    for wo in wos:
+        old_id = str(wo["fm"].get("id") or wo["ref"])
+        new_id = id_map[old_id]
+        ed = exec_root / old_id
+        if not ed.is_dir():
+            continue
+        if (ed / "checklist.md").is_file():
+            target.put_artifact(new_id, "checklist", _rewrite_ids((ed / "checklist.md").read_text(encoding="utf-8"), id_map))
+        if (ed / "context.md").is_file():
+            target.put_artifact(new_id, "context", _rewrite_ids((ed / "context.md").read_text(encoding="utf-8"), id_map))
+        if (ed / "implementation-plan.md").is_file():
+            target.put_artifact(new_id, "plan", _rewrite_ids((ed / "implementation-plan.md").read_text(encoding="utf-8"), id_map))
+        if (ed / "review-log.md").is_file():
+            for rnd_txt in _split_review_rounds((ed / "review-log.md").read_text(encoding="utf-8")):
+                target.add_review(new_id, _rewrite_ids(rnd_txt, id_map))
+
+    # Rewrite @mentions and test work_orders references in local docs
+    def _rewrite_obj(obj: Any) -> Any:
+        if isinstance(obj, str):
+            return _rewrite_ids(obj, id_map)
+        if isinstance(obj, list):
+            return [_rewrite_obj(x) for x in obj]
+        if isinstance(obj, dict):
+            return {k: _rewrite_obj(v) for k, v in obj.items()}
+        return obj
+
+    for fp in doc_files:
+        orig = fp.read_text(encoding="utf-8")
+        fm, body, err = split_frontmatter(orig)
+        if fm is not None and not err:
+            new_fm = _rewrite_obj(fm)
+            new_body = _rewrite_ids(body, id_map)
+            updated = f"---\n{dump_yaml(new_fm)}\n---\n{new_body}"
+        else:
+            updated = _rewrite_ids(orig, id_map)
+        if updated != orig:
+            fp.write_text(updated, encoding="utf-8")
+
+    # Write migration report
+    today = today_iso()
+    rev_path = fdir / "reviews" / f"migration-{today}.md"
+    rev_path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [f"| `{old}` | `{new}` |" for old, new in sorted(id_map.items())]
+    rev_path.write_text(
+        "---\n"
+        f"id: REV-MIGRATION-{today}\n"
+        "type: review\n"
+        f'title: "Work Store Migration ({target.describe()})"\n'
+        f'date: "{today}"\n'
+        "---\n\n"
+        f"# Work Store Migration to `{target.describe()}`\n\n"
+        "| Legacy ID | Tracker ID |\n|---|---|\n" + "\n".join(rows) + "\n",
+        encoding="utf-8",
+    )
+
+    cfg["stores"] = {"work": target_work_cfg}
+    save_config(fdir, cfg)
+
+    if args.delete_local and args.yes:
+        for dname in ("work-orders", "feedback"):
+            dp = fdir / dname
+            if dp.is_dir():
+                shutil.rmtree(dp)
+
+    print(f"Migrated {len(wos)} WO(s), {len(fbs)} FB(s), {len(thms)} THM(s), {len(phases)} phase(s) -> {target.describe()}")
+    print(f"Mapping report: {rev_path}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # Argument Parser
 # ---------------------------------------------------------------------------
 
@@ -1975,6 +2535,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_init = sub.add_parser("init", help="Initialize a .factorium workspace")
     p_init.add_argument("--dir", help="Target .factorium directory")
     p_init.add_argument("--name", help="Project name")
+    p_init.add_argument("--work-provider", choices=["local", "github", "linear"], default="local", help="Where Work Orders, Feedback, and Themes live")
+    p_init.add_argument("--github-repo", help="GitHub repo (owner/name) when --work-provider github")
+    p_init.add_argument("--linear-team", help="Linear team key (e.g. ENG) when --work-provider linear")
+    p_init.add_argument("--linear-phases-as", choices=["projects", "cycles"], default="projects", help="Linear phase mapping")
+    p_init.add_argument("--allow-email", action="store_true", help="Allow raw end_user_email in GitHub issues (default redacts)")
+    p_init.add_argument("--apply-setup", action="store_true", help="Create tracker labels/setup immediately")
     p_init.add_argument("--force", action="store_true", help="Overwrite existing config.yaml")
     p_init.set_defaults(func=cmd_init)
 
@@ -2005,6 +2571,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_val = sub.add_parser("validate", help="Validate knowledge graph integrity")
     p_val.add_argument("--check-code-links", action="store_true")
+    p_val.add_argument("--strict", action="store_true", help="Fail if remote tracker is unreachable")
     p_val.add_argument("--json", action="store_true")
     p_val.add_argument("--dir", help="Target .factorium directory")
     p_val.set_defaults(func=cmd_validate)
@@ -2064,6 +2631,101 @@ def build_parser() -> argparse.ArgumentParser:
     p_rel.add_argument("--dir", help="Target .factorium directory")
     p_rel.set_defaults(func=cmd_draft_release_notes)
 
+    p_work = sub.add_parser("work", help="Create, update, and manage work items, artifacts, reviews, and phases")
+    wsub = p_work.add_subparsers(dest="work_cmd", required=True)
+
+    def _add_work_fields(sp: argparse.ArgumentParser, req_title: bool) -> None:
+        sp.add_argument("--title", required=req_title)
+        sp.add_argument("--status")
+        sp.add_argument("--priority")
+        sp.add_argument("--type")
+        sp.add_argument("--phase")
+        sp.add_argument("--assignee")
+        sp.add_argument("--parent")
+        sp.add_argument("--blocked-by", action="append")
+        sp.add_argument("--label", action="append")
+        sp.add_argument("--requirement", action="append")
+        sp.add_argument("--blueprint", action="append")
+        sp.add_argument("--kb", action="append")
+        sp.add_argument("--feedback", action="append")
+        sp.add_argument("--theme", action="append")
+        sp.add_argument("--work-order", action="append")
+        sp.add_argument("--feature-req")
+        sp.add_argument("--end-user")
+        sp.add_argument("--body")
+        sp.add_argument("--body-file")
+        sp.add_argument("--json", action="store_true")
+        sp.add_argument("--dir", help="Target .factorium directory")
+
+    pw_get = wsub.add_parser("get", help="Get a work item, feedback, or theme")
+    pw_get.add_argument("id")
+    pw_get.add_argument("--json", action="store_true")
+    pw_get.add_argument("--dir", help="Target .factorium directory")
+    pw_get.set_defaults(func=cmd_work_get)
+
+    pw_cr = wsub.add_parser("create", help="Create a work order, feedback item, or theme")
+    pw_cr.add_argument("kind", choices=["work-order", "feedback", "theme", "wo", "fb", "thm"])
+    _add_work_fields(pw_cr, req_title=True)
+    pw_cr.set_defaults(func=cmd_work_create)
+
+    pw_up = wsub.add_parser("update", help="Update a work order, feedback item, or theme")
+    pw_up.add_argument("id")
+    _add_work_fields(pw_up, req_title=False)
+    pw_up.add_argument("--clear-phase", action="store_true")
+    pw_up.add_argument("--clear-parent", action="store_true")
+    pw_up.add_argument("--clear-blocked-by", action="store_true")
+    pw_up.set_defaults(func=cmd_work_update)
+
+    pw_art = wsub.add_parser("artifact", help="Get or set execution artifacts")
+    asub = pw_art.add_subparsers(dest="artifact_action", required=True)
+    pa_get = asub.add_parser("get", help="Get execution artifact")
+    pa_get.add_argument("id")
+    pa_get.add_argument("name", choices=["checklist", "context", "plan", "review-log"])
+    pa_get.add_argument("--dir", help="Target .factorium directory")
+    pa_get.set_defaults(func=cmd_work_artifact)
+
+    pa_set = asub.add_parser("set", help="Set execution artifact")
+    pa_set.add_argument("id")
+    pa_set.add_argument("name", choices=["checklist", "context", "plan"])
+    pa_set.add_argument("--text")
+    pa_set.add_argument("--file")
+    pa_set.add_argument("--dir", help="Target .factorium directory")
+    pa_set.set_defaults(func=cmd_work_artifact)
+
+    pw_rev = wsub.add_parser("review", help="Append a review round")
+    pw_rev.add_argument("id")
+    pw_rev.add_argument("--text")
+    pw_rev.add_argument("--file")
+    pw_rev.add_argument("--dir", help="Target .factorium directory")
+    pw_rev.set_defaults(func=cmd_work_review)
+
+    pw_ph = wsub.add_parser("phase", help="Create or update a delivery phase")
+    pw_ph.add_argument("--number", required=True, type=int)
+    pw_ph.add_argument("--title", required=True)
+    pw_ph.add_argument("--goal")
+    pw_ph.add_argument("--start")
+    pw_ph.add_argument("--end")
+    pw_ph.add_argument("--status")
+    pw_ph.add_argument("--dir", help="Target .factorium directory")
+    pw_ph.set_defaults(func=cmd_work_phase)
+
+    pw_su = wsub.add_parser("setup", help="Inspect or apply tracker label/state setup")
+    pw_su.add_argument("--apply", action="store_true")
+    pw_su.add_argument("--dir", help="Target .factorium directory")
+    pw_su.set_defaults(func=cmd_work_setup)
+
+    p_mig = sub.add_parser("migrate-work", help="Migrate local work-orders and feedback into GitHub Issues or Linear")
+    p_mig.add_argument("--to", required=True, choices=["github", "linear"])
+    p_mig.add_argument("--github-repo", help="GitHub repo (owner/name)")
+    p_mig.add_argument("--linear-team", help="Linear team key (e.g. ENG)")
+    p_mig.add_argument("--linear-phases-as", choices=["projects", "cycles"], default="projects")
+    p_mig.add_argument("--allow-email", action="store_true", help="Allow raw end_user_email in GitHub issues")
+    p_mig.add_argument("--dry-run", action="store_true")
+    p_mig.add_argument("--delete-local", action="store_true", help="Delete local work-orders/ and feedback/ after migration")
+    p_mig.add_argument("--yes", action="store_true", help="Confirm destructive --delete-local")
+    p_mig.add_argument("--dir", help="Target .factorium directory")
+    p_mig.set_defaults(func=cmd_migrate_work)
+
     return p
 
 
@@ -2072,7 +2734,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, TrackerError) as exc:
         if getattr(args, "json", False):
             print(json.dumps({"error": str(exc)}))
         else:

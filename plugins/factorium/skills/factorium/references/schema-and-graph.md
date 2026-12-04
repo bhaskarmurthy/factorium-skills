@@ -52,7 +52,12 @@
 2. Every Feature FRD has a paired Feature Blueprint (`blueprint` ↔ `feature_req`).
 3. Every Work Order `status`, `priority`, `type`, and cross-module ID reference is valid.
 4. No cycles exist in Work Order `blocked_by` or `parent` graphs.
-5. Work Orders in `in_review` or `completed` with an execution folder have zero unchecked `- [ ]` items in `checklist.md` and an `APPROVED` verdict in `review-log.md`.
+5. Work Orders in `in_review` or `completed` with execution artifacts have zero unchecked `- [ ]` items in their checklist and an `APPROVED` verdict in their review log / latest review comment.
+6. In tracker mode (`stores.work.provider: github | linear`), `@#N` / `@TEAM-N` mentions in docs must resolve to existing tracker issues. Pass `--strict` in CI to fail if the tracker is unreachable.
+
+## External Work Store (`stores.work`)
+
+When `stores.work.provider` is `github` or `linear` in `config.yaml`, Work Orders, phases, execution artifacts (checklist in issue body markers; context, plan, and immutable review-round comments), Feedback, and Themes live in the tracker using native IDs (`#123`, `ENG-123`) as the single source of truth. Requirements, Blueprints, KB, Tests, Reviews, and Rules remain in `.factorium/` in git. See [stores/local.md](stores/local.md), [stores/github-issues.md](stores/github-issues.md), and [stores/linear.md](stores/linear.md).
 
 ## Unified Control-Plane Multi-Repo Pattern
 
