@@ -732,6 +732,57 @@ class TestEvalSuite(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_custom_dir_discovery_via_env_and_pointer_file(self) -> None:
+        tmp = Path(tempfile.mkdtemp(prefix="factorium_custom_dir_"))
+        try:
+            custom_a = tmp / "codex" / "engineering"
+            custom_b = tmp / "alt-ws"
+            custom_c = tmp / "flag-ws"
+            self.assertEqual(run_cli("init", "--dir", str(custom_a), "--name", "PointerWS").returncode, 0)
+            self.assertEqual(run_cli("init", "--dir", str(custom_b), "--name", "EnvWS").returncode, 0)
+            self.assertEqual(run_cli("init", "--dir", str(custom_c), "--name", "FlagWS").returncode, 0)
+
+            (tmp / ".factorium.yaml").write_text("dir: codex/engineering\n", encoding="utf-8")
+            nested = tmp / "packages" / "sub"
+            nested.mkdir(parents=True)
+
+            # 1. Pointer file discovered from repo root and nested subdir
+            for wd in (tmp, nested):
+                res = subprocess.run(
+                    [sys.executable, str(CLI_PATH), "status", "--json"],
+                    cwd=str(wd),
+                    capture_output=True,
+                    text=True,
+                    env={k: v for k, v in os.environ.items() if k != "FACTORIUM_DIR"},
+                )
+                self.assertEqual(res.returncode, 0, res.stderr)
+                self.assertEqual(json.loads(res.stdout)["project"], "PointerWS")
+
+            # 2. FACTORIUM_DIR overrides .factorium.yaml
+            env_with_dir = {**os.environ, "FACTORIUM_DIR": str(custom_b)}
+            res_env = subprocess.run(
+                [sys.executable, str(CLI_PATH), "status", "--json"],
+                cwd=str(tmp),
+                capture_output=True,
+                text=True,
+                env=env_with_dir,
+            )
+            self.assertEqual(res_env.returncode, 0, res_env.stderr)
+            self.assertEqual(json.loads(res_env.stdout)["project"], "EnvWS")
+
+            # 3. --dir overrides FACTORIUM_DIR
+            res_flag = subprocess.run(
+                [sys.executable, str(CLI_PATH), "status", "--json", "--dir", str(custom_c)],
+                cwd=str(tmp),
+                capture_output=True,
+                text=True,
+                env=env_with_dir,
+            )
+            self.assertEqual(res_flag.returncode, 0, res_flag.stderr)
+            self.assertEqual(json.loads(res_flag.stdout)["project"], "FlagWS")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main()

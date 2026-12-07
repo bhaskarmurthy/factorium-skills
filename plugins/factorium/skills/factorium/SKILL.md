@@ -13,7 +13,7 @@ Factorium is a portable, zero-hosting SDLC workspace stored in `.factorium/` ins
 
 ## Session Startup Protocol (Non-Gated)
 
-At the start of every Factorium-related conversation, inspect workspace signals (source files, `package.json`/`pyproject.toml`/`go.mod`/`Cargo.toml`, `README.md`, git history) alongside `.factorium/config.yaml`, `.factorium/onboarding-state.md`, and `.factorium/reverse-engineering-state.md`:
+At the start of every Factorium-related conversation, resolve the workspace directory first (`--dir`, `FACTORIUM_DIR`, a repo-root `.factorium.yaml` with `dir: <path>`, or `.factorium/`), then inspect workspace signals (source files, `package.json`/`pyproject.toml`/`go.mod`/`Cargo.toml`, `README.md`, git history) alongside `<workspace>/config.yaml`, `<workspace>/onboarding-state.md`, and `<workspace>/reverse-engineering-state.md`:
 
 1. **No `.factorium/` yet:**
    - Offer to initialize `.factorium/` via `scripts/init-project.sh` (or `python3 scripts/factorium.py init`).

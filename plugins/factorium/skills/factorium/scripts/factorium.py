@@ -444,11 +444,37 @@ def slugify(text: str) -> str:
     return s or "project"
 
 
+def _read_pointer_file(candidate_root: Path) -> Optional[Path]:
+    pointer = candidate_root / ".factorium.yaml"
+    if not pointer.is_file():
+        return None
+    try:
+        data = parse_yaml(pointer.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    raw_dir = data.get("dir")
+    if not isinstance(raw_dir, str) or not raw_dir.strip():
+        return None
+    target = Path(raw_dir.strip()).expanduser()
+    if not target.is_absolute():
+        target = candidate_root / target
+    return target.resolve()
+
+
 def resolve_factorium_dir(dir_arg: Optional[str]) -> Path:
     if dir_arg:
-        return Path(dir_arg).resolve()
+        return Path(dir_arg).expanduser().resolve()
+    env_dir = os.environ.get("FACTORIUM_DIR", "").strip()
+    if env_dir:
+        p = Path(env_dir).expanduser()
+        return p.resolve() if p.is_absolute() else (Path.cwd().resolve() / p).resolve()
     cur = Path.cwd().resolve()
     for candidate_root in [cur, *cur.parents]:
+        pointed = _read_pointer_file(candidate_root)
+        if pointed and pointed.is_dir():
+            return pointed
         cand = candidate_root / ".factorium"
         if cand.is_dir():
             return cand

@@ -1,5 +1,6 @@
-import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 interface ExecResult {
@@ -41,16 +42,66 @@ interface ExtensionAPI {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CLI_PATH = resolve(HERE, "..", "skills", "factorium", "scripts", "factorium.py");
 
+function expandHome(rawPath: string): string {
+  if (rawPath === "~") return homedir();
+  if (rawPath.startsWith("~/")) return join(homedir(), rawPath.slice(2));
+  return rawPath;
+}
+
+function readPointerDir(candidateRoot: string): string | null {
+  const pointerPath = join(candidateRoot, ".factorium.yaml");
+  if (!existsSync(pointerPath)) return null;
+  try {
+    const content = readFileSync(pointerPath, "utf-8");
+    for (const line of content.split(/\r?\n/)) {
+      const m = line.match(/^\s*dir\s*:\s*(.+?)\s*$/);
+      if (!m) continue;
+      let val = m[1].replace(/\s+#.*$/, "").trim();
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
+        val = val.slice(1, -1).trim();
+      }
+      if (!val) return null;
+      const expanded = expandHome(val);
+      return isAbsolute(expanded) ? resolve(expanded) : resolve(candidateRoot, expanded);
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function resolveFdir(ctx: ExtensionContext): string | null {
-  const cwd = ctx.cwd || process.cwd();
-  const candidate = join(cwd, ".factorium");
-  return existsSync(join(candidate, "config.yaml")) ? candidate : null;
+  const cwd = resolve(ctx.cwd || process.cwd());
+  const envDir = (process.env.FACTORIUM_DIR || "").trim();
+  if (envDir) {
+    const expanded = expandHome(envDir);
+    const candidate = isAbsolute(expanded) ? resolve(expanded) : resolve(cwd, expanded);
+    return existsSync(join(candidate, "config.yaml")) ? candidate : null;
+  }
+  let current = cwd;
+  while (true) {
+    const pointed = readPointerDir(current);
+    if (pointed && existsSync(join(pointed, "config.yaml"))) {
+      return pointed;
+    }
+    const candidate = join(current, ".factorium");
+    if (existsSync(join(candidate, "config.yaml"))) {
+      return candidate;
+    }
+    const parent = dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return null;
 }
 
 function requireWorkspace(ctx: ExtensionContext): boolean {
   if (resolveFdir(ctx)) return true;
   ctx.ui.notify(
-    "Factorium is not initialized in this repo (.factorium/config.yaml not found). Run /factorium-init or ask Pi to initialize Factorium.",
+    "Factorium is not initialized in this repo (no .factorium/config.yaml, .factorium.yaml pointer, or FACTORIUM_DIR found). Run /factorium-init or ask Pi to initialize Factorium.",
     "warning",
   );
   return false;
