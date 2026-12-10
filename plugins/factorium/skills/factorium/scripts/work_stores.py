@@ -1126,13 +1126,13 @@ class GitHubWorkStore(TrackerWorkStore):
 LN_ISSUE_FIELDS = """
   id identifier url title description priority createdAt updatedAt
   state { id name type }
-  labels { nodes { id name } }
+  labels(first: 20) { nodes { id name } }
   assignee { id name email displayName }
   cycle { id number name }
   project { id name }
   parent { id identifier }
-  inverseRelations(first: 50) { nodes { id type issue { id identifier } } }
-  attachments(first: 20) { nodes { url } }
+  inverseRelations(first: 20) { nodes { id type issue { id identifier } } }
+  attachments(first: 10) { nodes { url } }
 """
 
 
@@ -1172,22 +1172,25 @@ class LinearClient:
 
     def team(self, key: str) -> Dict[str, Any]:
         data = self.gql(
-            "query($key:String!){ teams(filter:{key:{eq:$key}}){ nodes{ id key name "
-            "states{ nodes{ id name type position } } "
-            "cycles(first:100){ nodes{ id number name startsAt endsAt description } } "
-            "projects(first:100){ nodes{ id name description startDate targetDate state } } } } "
-            "issueLabels(first:250){ nodes{ id name team{ id } } } }",
+            "query($key:String!){ teams(first:1, filter:{key:{eq:$key}}){ nodes{ id key name "
+            "states(first:50){ nodes{ id name type position } } "
+            "cycles(first:50){ nodes{ id number name startsAt endsAt description } } "
+            "projects(first:50){ nodes{ id name description startDate targetDate state } } "
+            "labels(first:100){ nodes{ id name } } } } "
+            "issueLabels(first:100, filter:{team:{null:true}}){ nodes{ id name } } }",
             {"key": key},
         )
         nodes = (data.get("teams") or {}).get("nodes") or []
         if not nodes:
             raise TrackerError(f"Linear team '{key}' not found or not accessible")
         t = nodes[0]
-        labels = [
-            {"id": l["id"], "name": l["name"]}
-            for l in ((data.get("issueLabels") or {}).get("nodes") or [])
-            if not l.get("team") or l["team"]["id"] == t["id"]
-        ]
+        seen_ids = set()
+        labels: List[Dict[str, Any]] = []
+        for src in (((t.get("labels") or {}).get("nodes") or []), ((data.get("issueLabels") or {}).get("nodes") or [])):
+            for l in src:
+                if l["id"] not in seen_ids:
+                    seen_ids.add(l["id"])
+                    labels.append({"id": l["id"], "name": l["name"]})
         return {
             "id": t["id"], "key": t["key"], "name": t.get("name", ""),
             "states": sorted(((t.get("states") or {}).get("nodes") or []), key=lambda s: s.get("position", 0)),
@@ -1198,7 +1201,7 @@ class LinearClient:
 
     def list_issues(self, team_id: str) -> List[Dict[str, Any]]:
         q = (
-            "query($team:ID!,$after:String){ issues(first:100, after:$after, filter:{team:{id:{eq:$team}}}){ "
+            "query($team:ID!,$after:String){ issues(first:25, after:$after, filter:{team:{id:{eq:$team}}}){ "
             "pageInfo{ hasNextPage endCursor } nodes{ " + LN_ISSUE_FIELDS + " } } }"
         )
         out: List[Dict[str, Any]] = []
